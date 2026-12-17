@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/app_colors.dart';
 
 void main() {
   runApp(const HubSpaceApp());
@@ -15,9 +16,23 @@ class HubSpaceApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2457A7),
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+        scaffoldBackgroundColor: AppColors.background,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: AppColors.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE6EAF0)),
+          ),
+        ),
       ),
       home: const SpaceAvailabilityScreen(),
     );
@@ -34,8 +49,6 @@ class Space {
     required this.status,
     this.capacity = 4,
   });
-
-  String get type => 'Table';
 }
 
 class SpaceAvailabilityScreen extends StatefulWidget {
@@ -48,38 +61,35 @@ class SpaceAvailabilityScreen extends StatefulWidget {
 
 class _SpaceAvailabilityScreenState
     extends State<SpaceAvailabilityScreen> {
-  String viewMode = 'Floor Plan';
-  String selectedType = 'All';
   String selectedStatus = 'All';
-  String selectedCapacity = 'Any';
-  int selectedIndex = 0;
+String selectedCapacity = 'Any';
+int selectedIndex = 0;
 
   final List<Space> spaces = const [
-    Space(id: 'T01', status: 'Available'),
-    Space(id: 'T02', status: 'Occupied'),
-    Space(id: 'T03', status: 'Available'),
-    Space(id: 'T04', status: 'Maintenance'),
-    Space(id: 'T05', status: 'Available'),
-    Space(id: 'T06', status: 'Occupied'),
-    Space(id: 'T07', status: 'Reserved'),
-    Space(id: 'T08', status: 'Available'),
-    Space(id: 'T09', status: 'Available'),
-    Space(id: 'T10', status: 'Available'),
-  ];
+  Space(id: 'T01', status: 'Available', capacity: 8),
+  Space(id: 'T02', status: 'Occupied', capacity: 8),
+  Space(id: 'T03', status: 'Available', capacity: 8),
+  Space(id: 'T04', status: 'Maintenance', capacity: 8),
+  Space(id: 'T05', status: 'Available', capacity: 4),
+  Space(id: 'T06', status: 'Occupied', capacity: 4),
+  Space(id: 'T07', status: 'Reserved', capacity: 4),
+  Space(id: 'T08', status: 'Available', capacity: 4),
+  Space(id: 'T09', status: 'Available', capacity: 4),
+];
 
   int get availableCount =>
-      spaces.where((s) => s.status == 'Available').length;
+      spaces.where((space) => space.status == 'Available').length;
 
   Color statusColor(String status) {
     switch (status) {
       case 'Available':
-        return Colors.green.shade700;
+        return AppColors.available;
       case 'Occupied':
-        return Colors.red.shade700;
+        return AppColors.occupied;
       case 'Reserved':
-        return Colors.orange.shade800;
+        return AppColors.reserved;
       case 'Maintenance':
-        return Colors.blueGrey.shade700;
+        return AppColors.maintenance;
       default:
         return Colors.grey;
     }
@@ -96,47 +106,74 @@ class _SpaceAvailabilityScreenState
       case 'Maintenance':
         return Icons.build;
       default:
-        return Icons.help;
+        return Icons.help_outline;
     }
   }
 
   List<Space> get filteredSpaces {
-    return spaces.where((space) {
-      final typeMatch =
-          selectedType == 'All' || space.type == selectedType;
+  return spaces.where((space) {
+    final statusMatch =
+        selectedStatus == 'All' || space.status == selectedStatus;
 
-      final statusMatch =
-          selectedStatus == 'All' || space.status == selectedStatus;
+    final capacityMatch = selectedCapacity == 'Any' ||
+        space.capacity >= int.parse(selectedCapacity);
 
-      final capacityMatch = selectedCapacity == 'Any' ||
-          (selectedCapacity == '4+' && space.capacity >= 4) ||
-          (selectedCapacity == '6+' && space.capacity >= 6) ||
-          (selectedCapacity == '8+' && space.capacity >= 8);
+    return statusMatch && capacityMatch;
+  }).toList();
+}
 
-      return typeMatch && statusMatch && capacityMatch;
-    }).toList();
+  bool matchesFilter(Space space) {
+    return filteredSpaces.any((item) => item.id == space.id);
   }
 
-  void showSpaceDetails(Space space) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        final color = statusColor(space.status);
+  void resetFilters() {
+  setState(() {
+    selectedCapacity = 'Any';
+    selectedStatus = 'All';
+  });
+}
 
-        return AlertDialog(
-          title: Text(space.id),
-          content: Column(
+  void showSpaceDetails(Space space) {
+    final color = statusColor(space.status);
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Space type: Table'),
-              const SizedBox(height: 8),
-              Text('Capacity: ${space.capacity}'),
-              const SizedBox(height: 12),
+              Text(
+                space.id,
+                style: const TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 18),
+              _detailRow(Icons.table_restaurant, 'Space type', 'Table'),
+              const SizedBox(height: 14),
+              _detailRow(
+                Icons.people_outline,
+                'Capacity',
+                '${space.capacity} seats',
+              ),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Icon(statusIcon(space.status), color: color),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Current status',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  const Spacer(),
                   Text(
                     space.status,
                     style: TextStyle(
@@ -146,106 +183,150 @@ class _SpaceAvailabilityScreenState
                   ),
                 ],
               ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close'),
+                ),
+              ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
         );
       },
     );
   }
 
-Widget buildTable(Space space) {
-  final color = statusColor(space.status);
-
-  return InkWell(
-    onTap: () => showSpaceDetails(space),
-    borderRadius: BorderRadius.circular(10),
-    child: Container(
-      width: 112,
-      height: 84,
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            space.id,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Icon(statusIcon(space.status), color: color, size: 17),
-          const SizedBox(height: 2),
-          Text(
-            space.status,
-            style: TextStyle(
-              color: color,
-              fontSize: 9,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-
-  Widget buildTableRow(List<String> ids) {
+  Widget _detailRow(IconData icon, String label, String value) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: ids.map((id) {
-        final space = spaces.firstWhere((s) => s.id == id);
-        return Padding(
-          padding: const EdgeInsets.all(6),
-          child: buildTable(space),
-        );
-      }).toList(),
+      children: [
+        Icon(icon, color: AppColors.primary),
+        const SizedBox(width: 12),
+        Text(label),
+        const Spacer(),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 
-  Widget buildFixedArea(String label, IconData icon) {
+  Widget buildChair(double scale) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      width: 11 * scale,
+      height: 11 * scale,
       decoration: BoxDecoration(
-        color: Colors.blueGrey.shade100,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.blueGrey.shade300),
+        color: const Color(0xFFD9E0EB),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: const Color(0xFF8996A9),
+          width: scale,
+        ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: Colors.blueGrey.shade800),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+    );
+  }
+
+  Widget buildTable(Space space, double scale) {
+    final color = statusColor(space.status);
+    final selected = matchesFilter(space);
+
+    if (!selected) {
+      return SizedBox(width: 102 * scale, height: 116 * scale);
+    }
+
+    return Semantics(
+      button: true,
+      label: '${space.id}, ${space.status}, ${space.capacity} seats',
+      child: InkWell(
+        onTap: () => showSpaceDetails(space),
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 102 * scale,
+          height: 116 * scale,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  space.capacity == 8 ? 4 : 2,
+                  (index) => Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4 * scale),
+                    child: buildChair(scale),
+                  ),
+                ),
+              ),
+              SizedBox(height: 4 * scale),
+              Container(
+                width: 88 * scale,
+                height: 56 * scale,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  border: Border.all(color: color, width: 1.6 * scale),
+                  borderRadius: BorderRadius.circular(9 * scale),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.table_restaurant,
+                      size: 16 * scale,
+                      color: const Color(0xFF42516A),
+                    ),
+                    SizedBox(height: scale),
+                    Text(
+                      space.id,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13 * scale,
+                        height: 1.0,
+                      ),
+                    ),
+                    Icon(
+                      statusIcon(space.status),
+                      size: 13 * scale,
+                      color: color,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 4 * scale),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  space.capacity == 8 ? 4 : 2,
+                  (index) => Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4 * scale),
+                    child: buildChair(scale),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget buildFloorPlan() {
+    final leftTables = ['T04', 'T03', 'T02', 'T01'];
+    final rightRows = [
+      ['T05', 'T06'],
+      ['T07', 'T08'],
+      ['T09'],
+    ];
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 18,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade300),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E7EF)),
       ),
       child: Column(
         children: [
@@ -253,49 +334,84 @@ Widget buildTable(Space space) {
             'STUDENT HUB',
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
+              letterSpacing: 2,
+              color: AppColors.primary,
+              fontSize: 13,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // The right column places two 102 px tables side by side.
+              // Scale both columns together when their combined layout needs
+              // more width than the available floor-plan area.
+              final scale = (constraints.maxWidth / (102 * 4))
+                  .clamp(0.0, 1.0)
+                  .toDouble();
 
-          // Four tables on the left and upper-right arrangement.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    for (final id in ['T01', 'T02', 'T03', 'T04'])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: buildTable(
-                          spaces.firstWhere((s) => s.id == id),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    buildTableRow(['T05', 'T06']),
-                    buildTableRow(['T07']),
-                    buildTableRow(['T08', 'T09']),
-                    buildTableRow(['T10']),
-                  ],
-                ),
-              ),
-            ],
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: leftTables.map((id) {
+                        final space =
+                            spaces.firstWhere((item) => item.id == id);
+                        return buildTable(space, scale);
+                      }).toList(),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: rightRows.map((row) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: row.map((id) {
+                            final space =
+                                spaces.firstWhere((item) => item.id == id);
+                            return Flexible(
+                              child: buildTable(space, scale),
+                            );
+                          }).toList(),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-
-          const SizedBox(height: 12),
-          buildFixedArea('ENTRANCE', Icons.door_front_door),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9EDF3),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFD5DDE8)),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.door_front_door, color: AppColors.primary),
+                SizedBox(width: 10),
+                Text(
+                  'ENTRANCE',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
-            'Tap any table to view its details.',
+            'Select a table to view its details.',
             style: TextStyle(
-              color: Colors.grey.shade600,
               fontSize: 12,
+              color: Colors.grey.shade600,
             ),
           ),
         ],
@@ -304,7 +420,7 @@ Widget buildTable(Space space) {
   }
 
   Widget buildLegend() {
-    final statuses = [
+    const statuses = [
       'Available',
       'Occupied',
       'Reserved',
@@ -312,19 +428,24 @@ Widget buildTable(Space space) {
     ];
 
     return Wrap(
-      spacing: 12,
-      runSpacing: 8,
+      spacing: 14,
+      runSpacing: 10,
+      alignment: WrapAlignment.center,
       children: statuses.map((status) {
+        final color = statusColor(status);
+
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              statusIcon(status),
-              color: statusColor(status),
-              size: 16,
+            Icon(statusIcon(status), color: color, size: 16),
+            const SizedBox(width: 5),
+            Text(
+              status,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF45546B),
+              ),
             ),
-            const SizedBox(width: 4),
-            Text(status, style: const TextStyle(fontSize: 11)),
           ],
         );
       }).toList(),
@@ -343,8 +464,19 @@ Widget buildTable(Space space) {
       decoration: InputDecoration(
         labelText: label,
         filled: true,
-        fillColor: Colors.white,
-        border: const OutlineInputBorder(),
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDCE2EB)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDCE2EB)),
+        ),
       ),
       items: options.map((option) {
         return DropdownMenuItem(
@@ -356,88 +488,111 @@ Widget buildTable(Space space) {
     );
   }
 
-  Widget buildListView() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: buildDropdown(
-                'Type',
-                selectedType,
-                ['All', 'Table'],
-                (value) => setState(() => selectedType = value!),
-              ),
+  Widget buildFilters() {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
+            'Filter spaces',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          TextButton.icon(
+            onPressed: resetFilters,
+            icon: const Icon(Icons.refresh, size: 17),
+            label: const Text('Reset'),
+          ),
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: buildDropdown(
+              'Minimum capacity',
+              selectedCapacity,
+              ['Any', '1', '2', '3', '4', '5', '6', '7', '8'],
+              (value) => setState(() => selectedCapacity = value!),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: buildDropdown(
-                'Capacity',
-                selectedCapacity,
-                ['Any', '4+', '6+', '8+'],
-                (value) => setState(() => selectedCapacity = value!),
-              ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: buildDropdown(
+              'Status',
+              selectedStatus,
+              [
+                'All',
+                'Available',
+                'Occupied',
+                'Reserved',
+                'Maintenance',
+              ],
+              (value) => setState(() => selectedStatus = value!),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        buildDropdown(
-          'Status',
-          selectedStatus,
-          [
-            'All',
-            'Available',
-            'Occupied',
-            'Reserved',
-            'Maintenance',
-          ],
-          (value) => setState(() => selectedStatus = value!),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text('${filteredSpaces.length} spaces found'),
-        ),
-        const SizedBox(height: 8),
-        if (filteredSpaces.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('No spaces match your filter.'),
-          )
-        else
-          ...filteredSpaces.map((space) {
-            final color = statusColor(space.status);
+          ),
+        ],
+      ),
+    ],
+  );
+}
 
-            return Card(
-              color: Colors.white,
-              child: ListTile(
-                leading: const CircleAvatar(
-                  child: Icon(Icons.table_restaurant),
+  Widget buildSummary() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.meeting_room_outlined,
+            color: Colors.white,
+            size: 34,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$availableCount of ${spaces.length} tables available',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
                 ),
-                title: Text(
-                  space.id,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                const SizedBox(height: 4),
+                const Text(
+                  'Current space overview',
+                  style: TextStyle(
+                    color: Color(0xFFDCE8FF),
+                    fontSize: 12,
+                  ),
                 ),
-                subtitle: Text(
-                  'Table • Capacity: ${space.capacity}',
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(statusIcon(space.status), color: color),
-                    Text(
-                      space.status,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-                onTap: () => showSpaceDetails(space),
-              ),
-            );
-          }),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildPrototypeNotice() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.info_outline, size: 14, color: Colors.grey),
+        const SizedBox(width: 5),
+        Text(
+          'Prototype sample data • Not live',
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.grey.shade600,
+          ),
+        ),
       ],
     );
   }
@@ -446,16 +601,14 @@ Widget buildTable(Space space) {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2457A7),
-        foregroundColor: Colors.white,
         title: const Text(
           'FCSIT HubSpace',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_outlined),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Icon(Icons.notifications_none),
           ),
         ],
       ),
@@ -466,91 +619,64 @@ Widget buildTable(Space space) {
             const Text(
               'Space Availability',
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 23,
                 fontWeight: FontWeight.bold,
+                color: Color(0xFF202B3C),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
               'Find an available space at the Student Hub.',
               style: TextStyle(color: Colors.grey.shade700),
             ),
-            const SizedBox(height: 16),
-
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2457A7),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.meeting_room,
-                    color: Colors.white,
-                    size: 36,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      '$availableCount of ${spaces.length} spaces available',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 19,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
+            const SizedBox(height: 18),
+            buildSummary(),
             const SizedBox(height: 18),
             buildLegend(),
             const SizedBox(height: 18),
-
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                  value: 'Floor Plan',
-                  label: Text('Floor Plan'),
-                  icon: Icon(Icons.grid_view),
-                ),
-                ButtonSegment(
-                  value: 'List',
-                  label: Text('List View'),
-                  icon: Icon(Icons.list),
-                ),
-              ],
-              selected: {viewMode},
-              onSelectionChanged: (selection) {
-                setState(() => viewMode = selection.first);
-              },
-            ),
-
+            buildFilters(),
             const SizedBox(height: 16),
-            if (viewMode == 'Floor Plan')
-              buildFloorPlan()
-            else
-              buildListView(),
-
+           Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    const Text(
+      'Floor plan',
+      style: TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: 16,
+      ),
+    ),
+    Text(
+      '${filteredSpaces.length} found',
+      style: TextStyle(
+        color: Colors.grey.shade600,
+        fontSize: 12,
+      ),
+    ),
+  ],
+),
+const SizedBox(height: 12),
+buildFloorPlan(),
             const SizedBox(height: 16),
-            Center(
-              child: Text(
-                'Prototype sample data • Not live',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 12,
-                ),
-              ),
-            ),
+            buildPrototypeNotice(),
+            const SizedBox(height: 12),
           ],
         ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: (index) {
-          setState(() => selectedIndex = index);
+          if (index == 0) {
+            setState(() => selectedIndex = index);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'This section will be connected during app integration.',
+                ),
+              ),
+            );
+          }
         },
         destinations: const [
           NavigationDestination(
