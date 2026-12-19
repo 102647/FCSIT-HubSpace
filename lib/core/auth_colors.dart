@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 /// Colours taken from the Figma prototype. Adjust the hex values if your
 /// Figma uses slightly different shades.
-class AppColors {
-  AppColors._();
+class AuthColors {
+  AuthColors._();
 
   static const primary = Color(0xFF0D3FBA); // header blue
   static const accent = Color(0xFF2323E0); // buttons, links

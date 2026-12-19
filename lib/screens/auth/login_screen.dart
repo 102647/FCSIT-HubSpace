@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/app_colors.dart';
-import '../models/app_user.dart';
-import '../providers/auth_provider.dart';
+import '../../core/auth_colors.dart';
+import '../../models/app_user.dart';
+import '../../providers/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -82,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: AppColors.field,
+      fillColor: AuthColors.field,
       suffixIcon: suffix,
       border: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(4)),
@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AuthColors.background,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
@@ -225,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     child: const Text(
                                       'New student? Register',
                                       style: TextStyle(
-                                        color: AppColors.accent,
+                                        color: AuthColors.accent,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -236,7 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: const Text(
                                 'Forgot Password',
                                 style: TextStyle(
-                                  color: AppColors.accent,
+                                  color: AuthColors.accent,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -263,7 +263,7 @@ class _LoginHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: AppColors.primary,
+      color: AuthColors.primary,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -318,9 +318,9 @@ class _RoleCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: AuthColors.card,
           border: Border.all(
-            color: selected ? AppColors.accent : Colors.transparent,
+            color: selected ? AuthColors.accent : Colors.transparent,
             width: 2.5,
           ),
         ),

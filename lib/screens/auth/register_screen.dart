@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/app_colors.dart';
-import '../providers/auth_provider.dart';
+import '../../core/auth_colors.dart';
+import '../../providers/auth_provider.dart';
 
 /// Student self-registration (FR-01). Secretariat accounts are NOT created
 /// here; they are created by an administrator in the Firebase console.
@@ -58,7 +58,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return InputDecoration(
       hintText: hint,
       filled: true,
-      fillColor: AppColors.field,
+      fillColor: AuthColors.field,
       suffixIcon: suffix,
       border: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(4)),
@@ -78,9 +78,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isLoading = context.watch<AuthProvider>().isLoading;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AuthColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AuthColors.primary,
         foregroundColor: Colors.white,
         title: const Text('Create student account'),
       ),
@@ -174,7 +174,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     height: 48,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.accent),
+                          backgroundColor: AuthColors.accent),
                       onPressed: isLoading ? null : _submit,
                       child: isLoading
                           ? const SizedBox(
