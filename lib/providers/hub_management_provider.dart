@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import 'package:flutter/foundation.dart';
 
 import '../repositories/hub_repository.dart';
@@ -116,6 +115,3 @@ class HubManagementProvider extends ChangeNotifier {
     }
   }
 }
-=======
-
->>>>>>> origin/develop

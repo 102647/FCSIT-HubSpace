@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "815634596088",
+    "project_id": "fcsit-hubspace",
+    "storage_bucket": "fcsit-hubspace.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:815634596088:android:f4d680613b9cacd21ffb0d",
+        "android_client_info": {
+          "package_name": "com.example.fcsit_hubspace"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8OQTXWcGYwrmrsHkk1PCOBNv4vRsVX7I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
