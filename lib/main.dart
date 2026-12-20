@@ -1,121 +1,702 @@
 import 'package:flutter/material.dart';
+import 'core/app_colors.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const HubSpaceApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class HubSpaceApp extends StatelessWidget {
+  const HubSpaceApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'FCSIT HubSpace',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
+        ),
+        scaffoldBackgroundColor: AppColors.background,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: AppColors.surface,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE6EAF0)),
+          ),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const SpaceAvailabilityScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class Space {
+  final String id;
+  final String status;
+  final int capacity;
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  const Space({
+    required this.id,
+    required this.status,
+    this.capacity = 4,
+  });
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class SpaceAvailabilityScreen extends StatefulWidget {
+  const SpaceAvailabilityScreen({super.key});
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  State<SpaceAvailabilityScreen> createState() =>
+      _SpaceAvailabilityScreenState();
+}
+
+class _SpaceAvailabilityScreenState
+    extends State<SpaceAvailabilityScreen> {
+  String selectedStatus = 'All';
+String selectedCapacity = 'Any';
+int selectedIndex = 0;
+
+  final List<Space> spaces = const [
+  Space(id: 'T01', status: 'Available', capacity: 8),
+  Space(id: 'T02', status: 'Occupied', capacity: 8),
+  Space(id: 'T03', status: 'Available', capacity: 8),
+  Space(id: 'T04', status: 'Maintenance', capacity: 8),
+  Space(id: 'T05', status: 'Available', capacity: 4),
+  Space(id: 'T06', status: 'Occupied', capacity: 4),
+  Space(id: 'T07', status: 'Reserved', capacity: 4),
+  Space(id: 'T08', status: 'Available', capacity: 4),
+  Space(id: 'T09', status: 'Available', capacity: 4),
+];
+
+  int get availableCount =>
+      spaces.where((space) => space.status == 'Available').length;
+
+  Color statusColor(String status) {
+    switch (status) {
+      case 'Available':
+        return AppColors.available;
+      case 'Occupied':
+        return AppColors.occupied;
+      case 'Reserved':
+        return AppColors.reserved;
+      case 'Maintenance':
+        return AppColors.maintenance;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  IconData statusIcon(String status) {
+    switch (status) {
+      case 'Available':
+        return Icons.check_circle;
+      case 'Occupied':
+        return Icons.person;
+      case 'Reserved':
+        return Icons.event_available;
+      case 'Maintenance':
+        return Icons.build;
+      default:
+        return Icons.help_outline;
+    }
+  }
+
+  List<Space> get filteredSpaces {
+  return spaces.where((space) {
+    final statusMatch =
+        selectedStatus == 'All' || space.status == selectedStatus;
+
+    final capacityMatch = selectedCapacity == 'Any' ||
+        space.capacity >= int.parse(selectedCapacity);
+
+    return statusMatch && capacityMatch;
+  }).toList();
+}
+
+  bool matchesFilter(Space space) {
+    return filteredSpaces.any((item) => item.id == space.id);
+  }
+
+  void resetFilters() {
+  setState(() {
+    selectedCapacity = 'Any';
+    selectedStatus = 'All';
+  });
+}
+
+  void showSpaceDetails(Space space) {
+    final color = statusColor(space.status);
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                space.id,
+                style: const TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 18),
+              _detailRow(Icons.table_restaurant, 'Space type', 'Table'),
+              const SizedBox(height: 14),
+              _detailRow(
+                Icons.people_outline,
+                'Capacity',
+                '${space.capacity} seats',
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Icon(statusIcon(space.status), color: color),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Current status',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  const Spacer(),
+                  Text(
+                    space.status,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.primary),
+        const SizedBox(width: 12),
+        Text(label),
+        const Spacer(),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+
+  Widget buildChair(double scale) {
+    return Container(
+      width: 11 * scale,
+      height: 11 * scale,
+      decoration: BoxDecoration(
+        color: const Color(0xFFD9E0EB),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: const Color(0xFF8996A9),
+          width: scale,
+        ),
+      ),
+    );
+  }
+
+  Widget buildTable(Space space, double scale) {
+    final color = statusColor(space.status);
+    final selected = matchesFilter(space);
+
+    if (!selected) {
+      return SizedBox(width: 102 * scale, height: 116 * scale);
+    }
+
+    return Semantics(
+      button: true,
+      label: '${space.id}, ${space.status}, ${space.capacity} seats',
+      child: InkWell(
+        onTap: () => showSpaceDetails(space),
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 102 * scale,
+          height: 116 * scale,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  space.capacity == 8 ? 4 : 2,
+                  (index) => Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4 * scale),
+                    child: buildChair(scale),
+                  ),
+                ),
+              ),
+              SizedBox(height: 4 * scale),
+              Container(
+                width: 88 * scale,
+                height: 56 * scale,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  border: Border.all(color: color, width: 1.6 * scale),
+                  borderRadius: BorderRadius.circular(9 * scale),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.table_restaurant,
+                      size: 16 * scale,
+                      color: const Color(0xFF42516A),
+                    ),
+                    SizedBox(height: scale),
+                    Text(
+                      space.id,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13 * scale,
+                        height: 1.0,
+                      ),
+                    ),
+                    Icon(
+                      statusIcon(space.status),
+                      size: 13 * scale,
+                      color: color,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 4 * scale),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  space.capacity == 8 ? 4 : 2,
+                  (index) => Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4 * scale),
+                    child: buildChair(scale),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget buildFloorPlan() {
+    final leftTables = ['T04', 'T03', 'T02', 'T01'];
+    final rightRows = [
+      ['T05', 'T06'],
+      ['T07', 'T08'],
+      ['T09'],
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 18,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E7EF)),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'STUDENT HUB',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+              color: AppColors.primary,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // The right column places two 102 px tables side by side.
+              // Scale both columns together when their combined layout needs
+              // more width than the available floor-plan area.
+              final scale = (constraints.maxWidth / (102 * 4))
+                  .clamp(0.0, 1.0)
+                  .toDouble();
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: leftTables.map((id) {
+                        final space =
+                            spaces.firstWhere((item) => item.id == id);
+                        return buildTable(space, scale);
+                      }).toList(),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: rightRows.map((row) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: row.map((id) {
+                            final space =
+                                spaces.firstWhere((item) => item.id == id);
+                            return Flexible(
+                              child: buildTable(space, scale),
+                            );
+                          }).toList(),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE9EDF3),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFD5DDE8)),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.door_front_door, color: AppColors.primary),
+                SizedBox(width: 10),
+                Text(
+                  'ENTRANCE',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Select a table to view its details.',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildLegend() {
+    const statuses = [
+      'Available',
+      'Occupied',
+      'Reserved',
+      'Maintenance',
+    ];
+
+    return Wrap(
+      spacing: 14,
+      runSpacing: 10,
+      alignment: WrapAlignment.center,
+      children: statuses.map((status) {
+        final color = statusColor(status);
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(statusIcon(status), color: color, size: 16),
+            const SizedBox(width: 5),
+            Text(
+              status,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF45546B),
+              ),
+            ),
+          ],
+        );
+      }).toList(),
+    );
+  }
+
+  Widget buildDropdown(
+    String label,
+    String value,
+    List<String> options,
+    ValueChanged<String?> onChanged,
+  ) {
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDCE2EB)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDCE2EB)),
+        ),
+      ),
+      items: options.map((option) {
+        return DropdownMenuItem(
+          value: option,
+          child: Text(option),
+        );
+      }).toList(),
+      onChanged: onChanged,
+    );
+  }
+
+  Widget buildFilters() {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
+            'Filter spaces',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          TextButton.icon(
+            onPressed: resetFilters,
+            icon: const Icon(Icons.refresh, size: 17),
+            label: const Text('Reset'),
+          ),
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: buildDropdown(
+              'Minimum capacity',
+              selectedCapacity,
+              ['Any', '1', '2', '3', '4', '5', '6', '7', '8'],
+              (value) => setState(() => selectedCapacity = value!),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: buildDropdown(
+              'Status',
+              selectedStatus,
+              [
+                'All',
+                'Available',
+                'Occupied',
+                'Reserved',
+                'Maintenance',
+              ],
+              (value) => setState(() => selectedStatus = value!),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+  Widget buildSummary() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.meeting_room_outlined,
+            color: Colors.white,
+            size: 34,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$availableCount of ${spaces.length} tables available',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Current space overview',
+                  style: TextStyle(
+                    color: Color(0xFFDCE8FF),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildPrototypeNotice() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.info_outline, size: 14, color: Colors.grey),
+        const SizedBox(width: 5),
+        Text(
+          'Prototype sample data • Not live',
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.grey.shade600,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text(
+          'FCSIT HubSpace',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Icon(Icons.notifications_none),
+          ),
+        ],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text(
+              'Space Availability',
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF202B3C),
+              ),
             ),
+            const SizedBox(height: 5),
+            Text(
+              'Find an available space at the Student Hub.',
+              style: TextStyle(color: Colors.grey.shade700),
+            ),
+            const SizedBox(height: 18),
+            buildSummary(),
+            const SizedBox(height: 18),
+            buildLegend(),
+            const SizedBox(height: 18),
+            buildFilters(),
+            const SizedBox(height: 16),
+           Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    const Text(
+      'Floor plan',
+      style: TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: 16,
+      ),
+    ),
+    Text(
+      '${filteredSpaces.length} found',
+      style: TextStyle(
+        color: Colors.grey.shade600,
+        fontSize: 12,
+      ),
+    ),
+  ],
+),
+const SizedBox(height: 12),
+buildFloorPlan(),
+            const SizedBox(height: 16),
+            buildPrototypeNotice(),
+            const SizedBox(height: 12),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) {
+          if (index == 0) {
+            setState(() => selectedIndex = index);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'This section will be connected during app integration.',
+                ),
+              ),
+            );
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            label: 'Bookings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.smart_toy_outlined),
+            label: 'Assistant',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.info_outline),
+            label: 'Hub Info',
+          ),
+        ],
       ),
     );
   }

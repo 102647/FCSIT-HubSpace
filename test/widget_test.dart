@@ -1,30 +1,39 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:fcsit_hubspace/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Space availability screen loads',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const HubSpaceApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Space Availability'), findsOneWidget);
+    expect(find.text('5 of 9 tables available'), findsOneWidget);
+    expect(find.text('Floor plan'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Capacity and Status filters are displayed',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const HubSpaceApp());
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Minimum capacity'), findsOneWidget);
+    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('Type'), findsNothing);
+    expect(find.text('List View'), findsNothing);
+  });
+
+  testWidgets('Capacity filter displays suitable tables',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const HubSpaceApp());
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('5').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 found'), findsOneWidget);
+    expect(find.text('T01'), findsOneWidget);
+    expect(find.text('T04'), findsOneWidget);
   });
 }
