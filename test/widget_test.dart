@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fcsit_hubspace/main.dart';
 
 void main() {
-  testWidgets('Space availability screen loads',
-      (WidgetTester tester) async {
+  testWidgets('Space availability screen loads', (WidgetTester tester) async {
     await tester.pumpWidget(const HubSpaceApp());
 
     expect(find.text('Space Availability'), findsOneWidget);
@@ -12,8 +11,9 @@ void main() {
     expect(find.text('Floor plan'), findsOneWidget);
   });
 
-  testWidgets('Capacity and Status filters are displayed',
-      (WidgetTester tester) async {
+  testWidgets('Capacity and Status filters are displayed', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const HubSpaceApp());
 
     expect(find.text('Minimum capacity'), findsOneWidget);
@@ -22,8 +22,9 @@ void main() {
     expect(find.text('List View'), findsNothing);
   });
 
-  testWidgets('Capacity filter displays suitable tables',
-      (WidgetTester tester) async {
+  testWidgets('Capacity filter displays suitable tables', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const HubSpaceApp());
 
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);

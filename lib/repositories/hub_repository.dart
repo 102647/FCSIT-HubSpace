@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HubDashboardSummary {
@@ -196,6 +195,3 @@ class FirestoreHubRepository implements BaseHubRepository {
         );
   }
 }
-=======
-
->>>>>>> origin/develop
