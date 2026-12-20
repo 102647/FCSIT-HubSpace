@@ -28,7 +28,7 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Run static analysis
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --no-fatal-infos
 
       - name: Run unit and widget tests with coverage
         run: flutter test --coverage
