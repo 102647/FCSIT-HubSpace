@@ -633,6 +633,20 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
     );
   }
 
+  Widget buildPrototypeNotice() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.info_outline, size: 14, color: Colors.grey),
+        const SizedBox(width: 5),
+        Text(
+          'Prototype sample data • Not live',
+          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -709,6 +723,30 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
               buildFloorPlan(),
               const SizedBox(height: 16),
             ],
+            buildSummary(),
+            const SizedBox(height: 18),
+            buildLegend(),
+            const SizedBox(height: 18),
+            buildFilters(),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Floor plan',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                Text(
+                  '${filteredSpaces.length} found',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            buildFloorPlan(),
+            const SizedBox(height: 16),
+            buildPrototypeNotice(),
+            const SizedBox(height: 12),
           ],
         ),
       ),
