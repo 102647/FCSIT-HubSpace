@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/secretariat_roster_card.dart';
 
 class StudentDashboardScreen extends StatelessWidget {
   const StudentDashboardScreen({super.key});
@@ -65,7 +66,7 @@ class StudentDashboardScreen extends StatelessWidget {
                 icon: Icons.calendar_month_outlined,
                 title: 'Secretariat Schedule',
                 subtitle: 'Check Secretariat service information',
-                onTap: () => _showComingSoon(context, 'Secretariat Schedule'),
+                onTap: () => showSecretariatRosterSheet(context),
               ),
               const SizedBox(height: 12),
               _ServiceCard(
@@ -453,4 +454,3 @@ class _DashboardCard extends StatelessWidget {
     );
   }
 }
-
