@@ -34,7 +34,7 @@ class StudentDashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            onPressed: () => _showComingSoon(context, 'Settings'),
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
             icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 8),

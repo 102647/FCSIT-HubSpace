@@ -10,8 +10,13 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'screens/auth/login_screen.dart';
+import 'providers/booking_lifecycle_provider.dart';
+import 'repositories/booking_lifecycle_repository.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/student/check_in_screen.dart';
+import 'screens/student/notifications_screen.dart';
 import 'screens/student/student_dashboard_screen.dart';
+import 'screens/student/settings_screen.dart';
 import 'providers/hub_management_provider.dart';
 import 'screens/secretariat/secretariat_dashboard_screen.dart';
 
@@ -20,8 +25,13 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider(AuthRepository()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider(AuthRepository())),
+        ChangeNotifierProvider(
+          create: (_) => BookingLifecycleProvider(BookingLifecycleRepository()),
+        ),
+      ],
       child: const HubSpaceApp(),
     ),
   );
@@ -66,12 +76,14 @@ class HubSpaceApp extends StatelessWidget {
             ? const LoginScreen()
             : SpaceAvailabilityScreen(initialSpaces: initialSpaces),
         '/register': (_) => const RegisterScreen(),
-        // TEMPORARY: replace with the role-based home screen.
+        '/check-in': (_) => const CheckInScreen(),
+        '/notifications': (_) => const NotificationsScreen(),
         '/home': (_) => initialSpaces == null
             ? const StudentDashboardScreen()
             : SpaceAvailabilityScreen(initialSpaces: initialSpaces),
         '/availability': (_) =>
             SpaceAvailabilityScreen(initialSpaces: initialSpaces),
+        '/settings': (_) => const SettingsScreen(),
         '/secretariat': (context) {
           final user = context.read<AuthProvider>().user;
           return ChangeNotifierProvider(
