@@ -18,7 +18,8 @@ class AppNotification {
   final DateTime createdAt;
 
   factory AppNotification.fromDoc(
-      QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final d = doc.data();
     return AppNotification(
       id: doc.id,
@@ -34,7 +35,7 @@ class AppNotification {
 /// In-app notifications stored in Firestore (SDS 3.3.4, FR-05).
 class NotificationService {
   NotificationService({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -44,10 +45,10 @@ class NotificationService {
         .where('userId', isEqualTo: userId)
         .snapshots()
         .map((s) {
-      final list = s.docs.map(AppNotification.fromDoc).toList();
-      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return list;
-    });
+          final list = s.docs.map(AppNotification.fromDoc).toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list;
+        });
   }
 
   Future<void> markRead(String id) {

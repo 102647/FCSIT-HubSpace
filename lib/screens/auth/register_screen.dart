@@ -68,10 +68,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -140,9 +142,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     decoration: _decoration(
                       'At least 6 characters',
                       suffix: IconButton(
-                        icon: Icon(_obscure
-                            ? Icons.visibility_off
-                            : Icons.visibility),
+                        icon: Icon(
+                          _obscure ? Icons.visibility_off : Icons.visibility,
+                        ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
@@ -174,14 +176,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     height: 48,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                          backgroundColor: AuthColors.accent),
+                        backgroundColor: AuthColors.accent,
+                      ),
                       onPressed: isLoading ? null : _submit,
                       child: isLoading
                           ? const SizedBox(
                               height: 22,
                               width: 22,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2.5, color: Colors.white),
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
                             )
                           : const Text('Register'),
                     ),

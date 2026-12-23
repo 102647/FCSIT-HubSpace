@@ -29,7 +29,8 @@ class BookingSummary {
   final BookingStatus status;
 
   factory BookingSummary.fromDoc(
-      QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final d = doc.data();
     return BookingSummary(
       id: doc.id,
@@ -45,7 +46,7 @@ class BookingSummary {
 /// Works on the `bookings` collection created by FR-04.
 class BookingLifecycleRepository {
   BookingLifecycleRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -76,11 +77,13 @@ class BookingLifecycleRepository {
       }
       if (status == BookingStatus.released) {
         throw BookingLifecycleException(
-            'This booking was released because it was not checked in on time.');
+          'This booking was released because it was not checked in on time.',
+        );
       }
       if (status != BookingStatus.confirmed) {
         throw BookingLifecycleException(
-            'This booking cannot be checked in yet.');
+          'This booking cannot be checked in yet.',
+        );
       }
       final start = (data['startTime'] as Timestamp?)?.toDate();
       if (start == null) {
@@ -88,8 +91,9 @@ class BookingLifecycleRepository {
       }
       if (!BookingRules.canCheckIn(start, DateTime.now())) {
         throw BookingLifecycleException(
-            'Check-in opens ${BookingRules.earlyCheckInMinutes} minutes before '
-            'your start time and closes ${BookingRules.graceMinutes} minutes after.');
+          'Check-in opens ${BookingRules.earlyCheckInMinutes} minutes before '
+          'your start time and closes ${BookingRules.graceMinutes} minutes after.',
+        );
       }
       tx.update(ref, {
         'status': BookingStatus.checkedIn.value,
@@ -122,8 +126,10 @@ class BookingLifecycleRepository {
   /// bookings, or null (secretariat) for all. Returns how many were released.
   /// Runs inside the app because scheduled Cloud Functions need the paid plan.
   Future<int> releaseUnclaimed({String? userId}) async {
-    Query<Map<String, dynamic>> query =
-        _bookings.where('status', isEqualTo: BookingStatus.confirmed.value);
+    Query<Map<String, dynamic>> query = _bookings.where(
+      'status',
+      isEqualTo: BookingStatus.confirmed.value,
+    );
     if (userId != null) {
       query = query.where('userId', isEqualTo: userId);
     }
@@ -146,7 +152,8 @@ class BookingLifecycleRepository {
         'bookingId': doc.id,
         'type': 'released',
         'title': 'Booking released',
-        'body': 'Your booking was released because you did not check in '
+        'body':
+            'Your booking was released because you did not check in '
             'within ${BookingRules.graceMinutes} minutes of the start time.',
         'read': false,
         'createdAt': FieldValue.serverTimestamp(),

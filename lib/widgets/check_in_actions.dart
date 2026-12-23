@@ -25,7 +25,9 @@ class CheckInActions extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await action(provider);
     messenger.showSnackBar(
-      SnackBar(content: Text(ok ? successMessage : (provider.error ?? 'Failed.'))),
+      SnackBar(
+        content: Text(ok ? successMessage : (provider.error ?? 'Failed.')),
+      ),
     );
   }
 
@@ -38,8 +40,11 @@ class CheckInActions extends StatelessWidget {
         return FilledButton.icon(
           onPressed: busy
               ? null
-              : () => _run(context, (p) => p.checkIn(bookingId),
-                  'Checked in. Enjoy your space!'),
+              : () => _run(
+                  context,
+                  (p) => p.checkIn(bookingId),
+                  'Checked in. Enjoy your space!',
+                ),
           icon: const Icon(Icons.login),
           label: const Text('Check in'),
         );
@@ -47,8 +52,11 @@ class CheckInActions extends StatelessWidget {
         return OutlinedButton.icon(
           onPressed: busy
               ? null
-              : () => _run(context, (p) => p.checkOut(bookingId),
-                  'Checked out. Thank you!'),
+              : () => _run(
+                  context,
+                  (p) => p.checkOut(bookingId),
+                  'Checked out. Thank you!',
+                ),
           icon: const Icon(Icons.logout),
           label: const Text('Check out'),
         );

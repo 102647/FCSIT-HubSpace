@@ -34,10 +34,14 @@ class _CheckInScreenState extends State<CheckInScreen> {
         .read<BookingLifecycleProvider>()
         .releaseUnclaimed(userId: _uid);
     if (!mounted || count == 0) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('$count booking(s) released because they were not '
-          'checked in on time.'),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$count booking(s) released because they were not '
+          'checked in on time.',
+        ),
+      ),
+    );
   }
 
   String _fmt(DateTime d) {
@@ -65,7 +69,8 @@ class _CheckInScreenState extends State<CheckInScreen> {
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Center(
-                      child: Text('Could not load your bookings.'));
+                    child: Text('Could not load your bookings.'),
+                  );
                 }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -83,9 +88,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       child: ListTile(
                         title: Text(b.spaceLabel),
                         subtitle: Text(
-                            '${_fmt(b.startTime)} - ${_fmt(b.endTime)}'),
-                        trailing:
-                            CheckInActions(bookingId: b.id, status: b.status),
+                          '${_fmt(b.startTime)} - ${_fmt(b.endTime)}',
+                        ),
+                        trailing: CheckInActions(
+                          bookingId: b.id,
+                          status: b.status,
+                        ),
                       ),
                     );
                   },

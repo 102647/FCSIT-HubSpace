@@ -33,7 +33,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Center(
-                      child: Text('Could not load notifications.'));
+                    child: Text('Could not load notifications.'),
+                  );
                 }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
