@@ -56,9 +56,12 @@ class HubSpaceApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: '/',
+      // Widget tests pass initialSpaces and skip the login screen.
+      initialRoute: initialSpaces != null ? '/home' : '/',
       routes: {
-        '/': (_) => const LoginScreen(),
+        '/': (_) => initialSpaces == null
+            ? const LoginScreen()
+            : SpaceAvailabilityScreen(initialSpaces: initialSpaces),
         '/register': (_) => const RegisterScreen(),
         // TEMPORARY: replace with the role-based home screen.
         '/home': (_) => SpaceAvailabilityScreen(initialSpaces: initialSpaces),
