@@ -11,6 +11,9 @@ import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/student/student_dashboard_screen.dart';
+import 'providers/hub_management_provider.dart';
+import 'screens/secretariat/secretariat_dashboard_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,12 +59,31 @@ class HubSpaceApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: '/',
+      // Widget tests pass initialSpaces and skip the login screen.
+      initialRoute: initialSpaces != null ? '/home' : '/',
       routes: {
-        '/': (_) => const LoginScreen(),
+        '/': (_) => initialSpaces == null
+            ? const LoginScreen()
+            : SpaceAvailabilityScreen(initialSpaces: initialSpaces),
         '/register': (_) => const RegisterScreen(),
         // TEMPORARY: replace with the role-based home screen.
-        '/home': (_) => SpaceAvailabilityScreen(initialSpaces: initialSpaces),
+        '/home': (_) => initialSpaces == null
+            ? const StudentDashboardScreen()
+            : SpaceAvailabilityScreen(initialSpaces: initialSpaces),
+        '/availability': (_) =>
+            SpaceAvailabilityScreen(initialSpaces: initialSpaces),
+        '/secretariat': (context) {
+          final user = context.read<AuthProvider>().user;
+          return ChangeNotifierProvider(
+            create: (_) => HubManagementProvider(),
+            child: SecretariatDashboardScreen(
+              secretariatUid: user?.uid ?? 'secretariat_demo',
+              secretariatName: user?.name.trim().isNotEmpty == true
+                  ? user!.name
+                  : 'Secretariat On-Duty',
+            ),
+          );
+        },
       },
     );
   }
@@ -108,7 +130,7 @@ class SpaceAvailabilityScreen extends StatefulWidget {
 class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
   String selectedStatus = 'All';
   String selectedCapacity = 'Any';
-  int selectedIndex = 0;
+  int selectedIndex = 1;
   bool isLoading = true;
 
   List<Space> spaces = [];
@@ -769,14 +791,16 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
         selectedIndex: selectedIndex,
         onDestinationSelected: (index) {
           if (index == 0) {
-            setState(() => selectedIndex = index);
-          } else {
+            Navigator.pushReplacementNamed(context, '/home');
+          } else if (index == 1) {
+            setState(() => selectedIndex = 1);
+          } else if (index == 2) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'This section will be connected during app integration.',
-                ),
-              ),
+              const SnackBar(content: Text('Booking will be available soon.')),
+            );
+          } else if (index == 3) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Ask AI will be available soon.')),
             );
           }
         },
@@ -787,16 +811,17 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
             label: 'Home',
           ),
           NavigationDestination(
+            icon: Icon(Icons.table_chart_outlined),
+            selectedIcon: Icon(Icons.table_chart),
+            label: 'Availability',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
-            label: 'Bookings',
+            label: 'Booking',
           ),
           NavigationDestination(
             icon: Icon(Icons.smart_toy_outlined),
-            label: 'Assistant',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.info_outline),
-            label: 'Hub Info',
+            label: 'Ask AI',
           ),
         ],
       ),
