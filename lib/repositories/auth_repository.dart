@@ -32,8 +32,8 @@ abstract class IAuthRepository {
 
 class AuthRepository implements IAuthRepository {
   AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _db = firestore ?? FirebaseFirestore.instance;
+    : _auth = auth ?? FirebaseAuth.instance,
+      _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
@@ -59,14 +59,16 @@ class AuthRepository implements IAuthRepository {
       if (!doc.exists || doc.data() == null) {
         await _auth.signOut();
         throw AuthException(
-            'Account profile not found. Please contact the PERTEKMA secretariat.');
+          'Account profile not found. Please contact the PERTEKMA secretariat.',
+        );
       }
 
       final user = AppUser.fromMap(firebaseUser.uid, doc.data()!);
       if (user.role != expectedRole) {
         await _auth.signOut();
         throw AuthException(
-            'This account is not registered as ${expectedRole.label}.');
+          'This account is not registered as ${expectedRole.label}.',
+        );
       }
       return user;
     } on FirebaseAuthException catch (e) {

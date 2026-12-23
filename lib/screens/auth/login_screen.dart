@@ -73,9 +73,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (email == null || email.isEmpty) return;
     final ok = await auth.resetPassword(email);
     if (!mounted) return;
-    _showMessage(ok
-        ? 'Password reset link sent. Check your email.'
-        : (auth.error ?? 'Could not send reset link.'));
+    _showMessage(
+      ok
+          ? 'Password reset link sent. Check your email.'
+          : (auth.error ?? 'Could not send reset link.'),
+    );
   }
 
   InputDecoration _fieldDecoration(String hint, {Widget? suffix}) {
@@ -114,7 +116,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Text(
                           'Log in as',
                           style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w600),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Row(
@@ -144,9 +148,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                         const SizedBox(height: 24),
-                        const Text('Email',
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600)),
+                        const Text(
+                          'Email',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _emailCtrl,
@@ -163,9 +171,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        const Text('Password',
-                            style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600)),
+                        const Text(
+                          'Password',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _passwordCtrl,
@@ -175,9 +187,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           decoration: _fieldDecoration(
                             'Enter your password',
                             suffix: IconButton(
-                              icon: Icon(_obscure
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
                               onPressed: () =>
                                   setState(() => _obscure = !_obscure),
                             ),
@@ -202,7 +216,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     height: 28,
                                     width: 28,
                                     child: CircularProgressIndicator(
-                                        strokeWidth: 3),
+                                      strokeWidth: 3,
+                                    ),
                                   ),
                                 )
                               : IconButton(
@@ -210,7 +225,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   iconSize: 44,
                                   onPressed: _submit,
                                   icon: const Icon(
-                                      Icons.arrow_circle_right_outlined),
+                                    Icons.arrow_circle_right_outlined,
+                                  ),
                                 ),
                         ),
                         const SizedBox(height: 24),
@@ -221,7 +237,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             auth.selectedRole == UserRole.student
                                 ? TextButton(
                                     onPressed: () => Navigator.pushNamed(
-                                        context, '/register'),
+                                      context,
+                                      '/register',
+                                    ),
                                     child: const Text(
                                       'New student? Register',
                                       style: TextStyle(
@@ -326,9 +344,10 @@ class _RoleCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(title,
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 15)),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
             const SizedBox(height: 6),
             Text(subtitle, style: const TextStyle(fontSize: 13)),
           ],

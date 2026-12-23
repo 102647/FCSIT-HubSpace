@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_colors.dart';
@@ -22,7 +25,10 @@ Future<void> main() async {
 }
 
 class HubSpaceApp extends StatelessWidget {
-  const HubSpaceApp({super.key});
+  const HubSpaceApp({super.key, this.initialSpaces});
+
+  // Optional test data keeps widget tests independent from Firebase.
+  final List<Space>? initialSpaces;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +61,7 @@ class HubSpaceApp extends StatelessWidget {
         '/': (_) => const LoginScreen(),
         '/register': (_) => const RegisterScreen(),
         // TEMPORARY: replace with the role-based home screen.
-        '/home': (_) => const SpaceAvailabilityScreen(),
+        '/home': (_) => SpaceAvailabilityScreen(initialSpaces: initialSpaces),
       },
     );
   }
@@ -63,41 +69,101 @@ class HubSpaceApp extends StatelessWidget {
 
 class Space {
   final String id;
+  final String name;
   final String status;
   final int capacity;
+  final String type;
 
   const Space({
     required this.id,
+    required this.name,
     required this.status,
-    this.capacity = 4,
+    required this.capacity,
+    required this.type,
   });
+
+  factory Space.fromFirestore(DocumentSnapshot<Map<String, dynamic>> document) {
+    final data = document.data()!;
+
+    return Space(
+      id: document.id,
+      name: data['name'] as String? ?? document.id,
+      status: data['status'] as String? ?? 'Available',
+      capacity: (data['capacity'] as num?)?.toInt() ?? 4,
+      type: data['type'] as String? ?? 'Table',
+    );
+  }
 }
 
 class SpaceAvailabilityScreen extends StatefulWidget {
-  const SpaceAvailabilityScreen({super.key});
+  const SpaceAvailabilityScreen({super.key, this.initialSpaces});
+
+  final List<Space>? initialSpaces;
 
   @override
   State<SpaceAvailabilityScreen> createState() =>
       _SpaceAvailabilityScreenState();
 }
 
-class _SpaceAvailabilityScreenState
-    extends State<SpaceAvailabilityScreen> {
+class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
   String selectedStatus = 'All';
-String selectedCapacity = 'Any';
-int selectedIndex = 0;
+  String selectedCapacity = 'Any';
+  int selectedIndex = 0;
+  bool isLoading = true;
 
-  final List<Space> spaces = const [
-  Space(id: 'T01', status: 'Available', capacity: 8),
-  Space(id: 'T02', status: 'Occupied', capacity: 8),
-  Space(id: 'T03', status: 'Available', capacity: 8),
-  Space(id: 'T04', status: 'Maintenance', capacity: 8),
-  Space(id: 'T05', status: 'Available', capacity: 4),
-  Space(id: 'T06', status: 'Occupied', capacity: 4),
-  Space(id: 'T07', status: 'Reserved', capacity: 4),
-  Space(id: 'T08', status: 'Available', capacity: 4),
-  Space(id: 'T09', status: 'Available', capacity: 4),
-];
+  List<Space> spaces = [];
+
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? spacesSubscription;
+
+  String? firestoreError;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.initialSpaces != null) {
+      spaces = List<Space>.of(widget.initialSpaces!);
+      isLoading = false;
+      return;
+    }
+
+    spacesSubscription = FirebaseFirestore.instance
+        .collection('spaces')
+        .snapshots()
+        .listen(
+          (snapshot) {
+            final loadedSpaces = snapshot.docs
+                .map((document) => Space.fromFirestore(document))
+                .toList();
+
+            loadedSpaces.sort((a, b) => a.id.compareTo(b.id));
+
+            if (!mounted) return;
+
+            setState(() {
+              spaces = loadedSpaces;
+              firestoreError = null;
+              isLoading = false;
+            });
+          },
+          onError: (error) {
+            debugPrint('Firestore error: $error');
+
+            if (!mounted) return;
+
+            setState(() {
+              firestoreError = error.toString();
+              isLoading = false;
+            });
+          },
+        );
+  }
+
+  @override
+  void dispose() {
+    spacesSubscription?.cancel();
+    super.dispose();
+  }
 
   int get availableCount =>
       spaces.where((space) => space.status == 'Available').length;
@@ -133,27 +199,28 @@ int selectedIndex = 0;
   }
 
   List<Space> get filteredSpaces {
-  return spaces.where((space) {
-    final statusMatch =
-        selectedStatus == 'All' || space.status == selectedStatus;
+    return spaces.where((space) {
+      final statusMatch =
+          selectedStatus == 'All' || space.status == selectedStatus;
 
-    final capacityMatch = selectedCapacity == 'Any' ||
-        space.capacity >= int.parse(selectedCapacity);
+      final capacityMatch =
+          selectedCapacity == 'Any' ||
+          space.capacity >= int.parse(selectedCapacity);
 
-    return statusMatch && capacityMatch;
-  }).toList();
-}
+      return statusMatch && capacityMatch;
+    }).toList();
+  }
 
   bool matchesFilter(Space space) {
     return filteredSpaces.any((item) => item.id == space.id);
   }
 
   void resetFilters() {
-  setState(() {
-    selectedCapacity = 'Any';
-    selectedStatus = 'All';
-  });
-}
+    setState(() {
+      selectedCapacity = 'Any';
+      selectedStatus = 'All';
+    });
+  }
 
   void showSpaceDetails(Space space) {
     final color = statusColor(space.status);
@@ -198,10 +265,7 @@ int selectedIndex = 0;
                   const Spacer(),
                   Text(
                     space.status,
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(color: color, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -227,10 +291,7 @@ int selectedIndex = 0;
         const SizedBox(width: 12),
         Text(label),
         const Spacer(),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -242,10 +303,7 @@ int selectedIndex = 0;
       decoration: BoxDecoration(
         color: const Color(0xFFD9E0EB),
         shape: BoxShape.circle,
-        border: Border.all(
-          color: const Color(0xFF8996A9),
-          width: scale,
-        ),
+        border: Border.all(color: const Color(0xFF8996A9), width: scale),
       ),
     );
   }
@@ -332,6 +390,16 @@ int selectedIndex = 0;
     );
   }
 
+  Widget buildFloorPlanSpace(String id, double scale) {
+    final matchingSpaces = spaces.where((item) => item.id == id);
+
+    if (matchingSpaces.isEmpty) {
+      return SizedBox(width: 102 * scale, height: 116 * scale);
+    }
+
+    return buildTable(matchingSpaces.first, scale);
+  }
+
   Widget buildFloorPlan() {
     final leftTables = ['T04', 'T03', 'T02', 'T01'];
     final rightRows = [
@@ -341,10 +409,7 @@ int selectedIndex = 0;
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 18,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -376,11 +441,9 @@ int selectedIndex = 0;
                 children: [
                   Expanded(
                     child: Column(
-                      children: leftTables.map((id) {
-                        final space =
-                            spaces.firstWhere((item) => item.id == id);
-                        return buildTable(space, scale);
-                      }).toList(),
+                      children: leftTables
+                          .map((id) => buildFloorPlanSpace(id, scale))
+                          .toList(),
                     ),
                   ),
                   Expanded(
@@ -388,13 +451,13 @@ int selectedIndex = 0;
                       children: rightRows.map((row) {
                         return Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: row.map((id) {
-                            final space =
-                                spaces.firstWhere((item) => item.id == id);
-                            return Flexible(
-                              child: buildTable(space, scale),
-                            );
-                          }).toList(),
+                          children: row
+                              .map(
+                                (id) => Flexible(
+                                  child: buildFloorPlanSpace(id, scale),
+                                ),
+                              )
+                              .toList(),
                         );
                       }).toList(),
                     ),
@@ -431,10 +494,7 @@ int selectedIndex = 0;
           const SizedBox(height: 12),
           Text(
             'Select a table to view its details.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey.shade600,
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
           ),
         ],
       ),
@@ -442,12 +502,7 @@ int selectedIndex = 0;
   }
 
   Widget buildLegend() {
-    const statuses = [
-      'Available',
-      'Occupied',
-      'Reserved',
-      'Maintenance',
-    ];
+    const statuses = ['Available', 'Occupied', 'Reserved', 'Maintenance'];
 
     return Wrap(
       spacing: 14,
@@ -463,10 +518,7 @@ int selectedIndex = 0;
             const SizedBox(width: 5),
             Text(
               status,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF45546B),
-              ),
+              style: const TextStyle(fontSize: 11, color: Color(0xFF45546B)),
             ),
           ],
         );
@@ -501,63 +553,60 @@ int selectedIndex = 0;
         ),
       ),
       items: options.map((option) {
-        return DropdownMenuItem(
-          value: option,
-          child: Text(option),
-        );
+        return DropdownMenuItem(value: option, child: Text(option));
       }).toList(),
       onChanged: onChanged,
     );
   }
 
   Widget buildFilters() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            'Filter spaces',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          TextButton.icon(
-            onPressed: resetFilters,
-            icon: const Icon(Icons.refresh, size: 17),
-            label: const Text('Reset'),
-          ),
-        ],
-      ),
-      Row(
-        children: [
-          Expanded(
-            child: buildDropdown(
-              'Minimum capacity',
-              selectedCapacity,
-              ['Any', '1', '2', '3', '4', '5', '6', '7', '8'],
-              (value) => setState(() => selectedCapacity = value!),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Filter spaces',
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: buildDropdown(
-              'Status',
-              selectedStatus,
-              [
+            TextButton.icon(
+              onPressed: resetFilters,
+              icon: const Icon(Icons.refresh, size: 17),
+              label: const Text('Reset'),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: buildDropdown('Minimum capacity', selectedCapacity, [
+                'Any',
+                '1',
+                '2',
+                '3',
+                '4',
+                '5',
+                '6',
+                '7',
+                '8',
+              ], (value) => setState(() => selectedCapacity = value!)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: buildDropdown('Status', selectedStatus, [
                 'All',
                 'Available',
                 'Occupied',
                 'Reserved',
                 'Maintenance',
-              ],
-              (value) => setState(() => selectedStatus = value!),
+              ], (value) => setState(() => selectedStatus = value!)),
             ),
-          ),
-        ],
-      ),
-    ],
-  );
-}
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget buildSummary() {
     return Container(
@@ -589,10 +638,7 @@ int selectedIndex = 0;
                 const SizedBox(height: 4),
                 const Text(
                   'Current space overview',
-                  style: TextStyle(
-                    color: Color(0xFFDCE8FF),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12),
                 ),
               ],
             ),
@@ -610,10 +656,7 @@ int selectedIndex = 0;
         const SizedBox(width: 5),
         Text(
           'Prototype sample data • Not live',
-          style: TextStyle(
-            fontSize: 11,
-            color: Colors.grey.shade600,
-          ),
+          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
         ),
       ],
     );
@@ -652,33 +695,70 @@ int selectedIndex = 0;
               style: TextStyle(color: Colors.grey.shade700),
             ),
             const SizedBox(height: 18),
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (firestoreError != null)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Unable to load space availability. Please check your connection.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.red),
+                ),
+              )
+            else if (spaces.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: Text('No spaces found.')),
+              )
+            else ...[
+              buildSummary(),
+              const SizedBox(height: 18),
+              buildLegend(),
+              const SizedBox(height: 18),
+              buildFilters(),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Floor plan',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  Text(
+                    '${filteredSpaces.length} found',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              buildFloorPlan(),
+              const SizedBox(height: 16),
+            ],
             buildSummary(),
             const SizedBox(height: 18),
             buildLegend(),
             const SizedBox(height: 18),
             buildFilters(),
             const SizedBox(height: 16),
-           Row(
-  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  children: [
-    const Text(
-      'Floor plan',
-      style: TextStyle(
-        fontWeight: FontWeight.bold,
-        fontSize: 16,
-      ),
-    ),
-    Text(
-      '${filteredSpaces.length} found',
-      style: TextStyle(
-        color: Colors.grey.shade600,
-        fontSize: 12,
-      ),
-    ),
-  ],
-),
-const SizedBox(height: 12),
-buildFloorPlan(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Floor plan',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                Text(
+                  '${filteredSpaces.length} found',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            buildFloorPlan(),
             const SizedBox(height: 16),
             buildPrototypeNotice(),
             const SizedBox(height: 12),

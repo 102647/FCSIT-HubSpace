@@ -139,7 +139,7 @@ class _SecretariatDashboardScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Secretariat Dashboard (FR-06)'),
+        title: const Text('Secretariat Dashboard'),
         actions: [
           IconButton(
             key: const Key('refresh_dashboard_button'),
@@ -314,7 +314,7 @@ class _SecretariatDashboardScreenState
                 key: const Key('nav_entrance_verification_btn'),
                 onPressed: _navigateToEntranceVerification,
                 icon: const Icon(Icons.verified_user_outlined),
-                label: const Text('Verify Student Entrance (FR-02)'),
+                label: const Text('Verify Student Entrance'),
               ),
             ),
             const SizedBox(height: 10),
