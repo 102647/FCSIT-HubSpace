@@ -38,7 +38,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
     if (ok) {
-      Navigator.pushReplacementNamed(context, '/home');
+      Navigator.pushReplacementNamed(
+        context,
+        auth.user?.role == UserRole.secretariat ? '/secretariat' : '/home',
+      );
     } else {
       _showMessage(auth.error ?? 'Login failed.');
     }
