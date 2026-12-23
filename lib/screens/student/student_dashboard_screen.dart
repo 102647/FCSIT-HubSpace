@@ -136,7 +136,7 @@ class StudentDashboardScreen extends StatelessWidget {
                 icon: Icons.print_outlined,
                 title: 'Printing Service',
                 subtitle: 'Submit and manage your printing requests',
-                onTap: () => _showComingSoon(context, 'Printing Service'),
+                onTap: () => Navigator.pushNamed(context, '/print-request'),
               ),
               const SizedBox(height: 24),
             ],

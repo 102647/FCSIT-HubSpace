@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HubDashboardSummary {
   final bool isOpen;
@@ -111,12 +111,12 @@ class FirestoreHubRepository implements BaseHubRepository {
 
     final pendingBookingsSnap = await _firestore
         .collection('bookings')
-        .where('status', isEqualTo: 'pending')
+        .where('status', isEqualTo: 'Pending')
         .get();
 
     final pendingPrintsSnap = await _firestore
         .collection('printRequests')
-        .where('status', isEqualTo: 'pending')
+        .where('status', isEqualTo: 'Pending')
         .get();
 
     final spacesSnap = await _firestore.collection('spaces').get();

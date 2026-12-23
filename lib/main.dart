@@ -28,6 +28,9 @@ import 'screens/student/settings_screen.dart';
 import 'providers/hub_management_provider.dart';
 import 'screens/secretariat/secretariat_dashboard_screen.dart';
 import 'screens/student/ask_ai_screen.dart';
+import 'providers/print_provider.dart';
+import 'screens/secretariat/print_queue_screen.dart';
+import 'screens/student/print_request_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,6 +85,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider(AuthRepository())),
+        ChangeNotifierProvider(create: (_) => PrintProvider()),
         ChangeNotifierProvider(
           create: (_) => BookingLifecycleProvider(BookingLifecycleRepository()),
         ),
@@ -151,6 +155,8 @@ class HubSpaceApp extends StatelessWidget {
             ),
           );
         },
+        '/print-request': (_) => const PrintRequestScreen(),
+        '/print-queue': (_) => const PrintQueueScreen(),
       },
     );
   }
@@ -831,8 +837,8 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (firestoreError != null)
-              Padding(
-                padding: const EdgeInsets.all(24),
+              const Padding(
+                padding: EdgeInsets.all(24),
                 child: Text(
                   'Unable to load space availability. Please check your connection.',
                   textAlign: TextAlign.center,

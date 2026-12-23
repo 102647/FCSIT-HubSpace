@@ -42,6 +42,9 @@ dependencies:
   firebase_ai: ^5.3.0
   cloud_functions: ^7.2.0
   firebase_app_check: ^0.5.3
+  firebase_storage: ^14.2.0
+  file_picker: ^13.6.3
+  syncfusion_flutter_pdf: ^36.1.30
 
 dev_dependencies:
   flutter_test:
