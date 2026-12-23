@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -211,7 +211,7 @@ class _SecretariatDashboardScreenState
                       controller: _statusNoteController,
                       decoration: const InputDecoration(
                         labelText: 'Optional Status Notice (before toggling)',
-                        hintText: 'e.g. Closed 1pm–2pm for prayer break',
+                        hintText: 'e.g. Closed 1pmâ€“2pm for prayer break',
                         border: OutlineInputBorder(),
                         isDense: true,
                         filled: true,
@@ -348,16 +348,7 @@ class _SecretariatDashboardScreenState
                     child: OutlinedButton.icon(
                       key: const Key('nav_print_queue_btn'),
                       onPressed:
-                          widget.onOpenPrintQueue ??
-                          () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Print Queue module pending route hookup.',
-                                ),
-                              ),
-                            );
-                          },
+                          widget.onOpenPrintQueue ?? () { Navigator.of(context).pushNamed('/print-queue'); },
                       icon: const Icon(Icons.local_printshop_outlined),
                       label: const Text('Print Queue'),
                     ),
@@ -432,7 +423,7 @@ class _SecretariatDashboardScreenState
                           child: Icon(Icons.note_alt_outlined),
                         ),
                         title: Text(note.message),
-                        subtitle: Text('${note.authorName} • $formatted'),
+                        subtitle: Text('${note.authorName} â€¢ $formatted'),
                       ),
                     );
                   }).toList(),
@@ -476,3 +467,5 @@ class _SecretariatDashboardScreenState
     );
   }
 }
+
+
