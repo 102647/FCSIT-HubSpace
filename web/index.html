@@ -41,7 +41,11 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script>self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;</script>
+  <script>
+    if (['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
