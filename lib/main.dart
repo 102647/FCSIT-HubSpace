@@ -7,15 +7,24 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'screens/auth/login_screen.dart';
+import 'providers/booking_lifecycle_provider.dart';
+import 'repositories/booking_lifecycle_repository.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/student/check_in_screen.dart';
+import 'screens/student/notifications_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider(AuthRepository()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider(AuthRepository())),
+        ChangeNotifierProvider(
+          create: (_) => BookingLifecycleProvider(BookingLifecycleRepository()),
+        ),
+      ],
       child: const HubSpaceApp(),
     ),
   );
@@ -54,6 +63,8 @@ class HubSpaceApp extends StatelessWidget {
       routes: {
         '/': (_) => const LoginScreen(),
         '/register': (_) => const RegisterScreen(),
+        '/check-in': (_) => const CheckInScreen(),
+        '/notifications': (_) => const NotificationsScreen(),
         // TEMPORARY: replace with the role-based home screen.
         '/home': (_) => const SpaceAvailabilityScreen(),
       },
