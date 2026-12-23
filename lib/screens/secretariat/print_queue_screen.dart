@@ -1,4 +1,6 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../repositories/print_repository.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/print_request.dart';
@@ -45,10 +47,7 @@ class _PrintQueueScreenState extends State<PrintQueueScreen> {
 
   Future<void> _updateStatus(String docId, String newStatus) async {
     try {
-      await FirebaseFirestore.instance
-          .collection('printRequests')
-          .doc(docId)
-          .update({'status': newStatus});
+      await PrintRepository().updateStatus(docId, newStatus);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -124,8 +123,8 @@ class _PrintQueueScreenState extends State<PrintQueueScreen> {
                 final jobs = _selectedFilter == 'All'
                     ? allJobs
                     : allJobs
-                        .where((job) => job.status == _selectedFilter)
-                        .toList();
+                          .where((job) => job.status == _selectedFilter)
+                          .toList();
 
                 if (jobs.isEmpty) {
                   return const Center(
@@ -151,7 +150,9 @@ class _PrintQueueScreenState extends State<PrintQueueScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 CircleAvatar(
-                                  backgroundColor: color.withValues(alpha: 0.14),
+                                  backgroundColor: color.withValues(
+                                    alpha: 0.14,
+                                  ),
                                   child: Text(
                                     '#${index + 1}',
                                     style: TextStyle(
@@ -225,10 +226,8 @@ class _PrintQueueScreenState extends State<PrintQueueScreen> {
                                     ),
                                   const SizedBox(width: 8),
                                   FilledButton.icon(
-                                    onPressed: () => _updateStatus(
-                                      job.id,
-                                      'Completed',
-                                    ),
+                                    onPressed: () =>
+                                        _updateStatus(job.id, 'Completed'),
                                     icon: const Icon(Icons.check, size: 18),
                                     label: const Text('Completed'),
                                   ),

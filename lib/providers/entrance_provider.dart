@@ -1,3 +1,5 @@
+import '../services/booking_rules.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/entrance_record.dart';
@@ -27,16 +29,16 @@ class EntranceProvider extends ChangeNotifier {
       _repository.watchRecentEntryChecks();
 
   /// Evaluates whether the matched booking satisfies FCSIT Hub entrance rules:
-  /// 1. Must exist and have status == 'approved'
+  /// 1. Must exist and have status == 'confirmed'
   /// 2. Current time must be within 15 minutes before startTime up to endTime
   String? validateBookingForEntry(VerifiableBooking? booking, {DateTime? now}) {
     if (booking == null) {
       return 'No matching booking found for this Matric Number or Booking ID.';
     }
-    if (booking.status == 'checked_in') {
+    if (booking.status == 'checkedIn') {
       return 'This booking has already been checked in.';
     }
-    if (booking.status != 'approved') {
+    if (booking.status != 'confirmed') {
       return 'Booking status is "${booking.status}". Only approved bookings may enter.';
     }
 
@@ -48,7 +50,12 @@ class EntranceProvider extends ChangeNotifier {
     if (currentTime.isBefore(earliestEntry)) {
       return 'Too early for check-in. Entry opens 15 minutes before the scheduled slot.';
     }
-    if (currentTime.isAfter(booking.endTime)) {
+    if (!BookingRules.canCheckIn(booking.startTime, currentTime)) {
+      return 'Check-in is only allowed from 15 minutes before '
+          'until 15 minutes after the booking starts.';
+    }
+
+    if (!currentTime.isBefore(booking.endTime)) {
       return 'Booking slot has already expired.';
     }
     return null; // Valid for entry!
@@ -94,6 +101,15 @@ class EntranceProvider extends ChangeNotifier {
 
     try {
       final booking = _matchedBooking;
+
+      if (grantAccess) {
+        final validationError = validateBookingForEntry(booking);
+        if (validationError != null) {
+          _errorMessage = validationError;
+          return false;
+        }
+      }
+
       final status = grantAccess
           ? EntranceVerificationStatus.granted
           : EntranceVerificationStatus.denied;
@@ -125,7 +141,7 @@ class EntranceProvider extends ChangeNotifier {
           studentName: booking.studentName,
           spaceId: booking.spaceId,
           spaceName: booking.spaceName,
-          status: 'checked_in',
+          status: 'checkedIn',
           startTime: booking.startTime,
           endTime: booking.endTime,
         );

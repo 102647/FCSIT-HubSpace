@@ -1,12 +1,20 @@
-﻿import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 
-import 'core/app_colors.dart';
+import 'screens/student/book_space_screen.dart';
+import 'screens/student/my_bookings_screen.dart';
 import 'firebase_options.dart';
+import 'core/app_colors.dart';
+import 'providers/booking_provider.dart';
+import 'providers/ai_provider.dart';
 import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'screens/auth/login_screen.dart';
@@ -19,14 +27,60 @@ import 'screens/student/student_dashboard_screen.dart';
 import 'screens/student/settings_screen.dart';
 import 'providers/hub_management_provider.dart';
 import 'screens/secretariat/secretariat_dashboard_screen.dart';
+import 'screens/student/ask_ai_screen.dart';
 import 'providers/print_provider.dart';
 import 'screens/secretariat/print_queue_screen.dart';
 import 'screens/student/print_request_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  const useEmulators = bool.fromEnvironment(
+    'USE_FIREBASE_EMULATORS',
+    defaultValue: false,
+  );
 
+  if (useEmulators) {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'demo-api-key',
+        appId: '1:1234567890:web:1234567890abcdef',
+        messagingSenderId: '1234567890',
+        projectId: 'demo-fcsit-hubspace',
+      ),
+    );
+
+    final emulatorHost =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? '10.0.2.2'
+        : '127.0.0.1';
+
+    await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
+
+    FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
+
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: false,
+    );
+
+    debugPrint('LOCAL FIREBASE EMULATOR MODE ACTIVE');
+  } else {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  }
+  // App Check protects the AI calls. It is not supported on Windows.
+  if (!useEmulators &&
+      (kIsWeb || defaultTargetPlatform != TargetPlatform.windows)) {
+    await FirebaseAppCheck.instance.activate(
+      providerWeb: kDebugMode
+          ? WebDebugProvider()
+          : ReCaptchaEnterpriseProvider(
+              '6LdC7U4uAAAAAPEFmDhL1rIiKTirEsHrD9VgisMr',
+            ),
+      providerAndroid: const AndroidDebugProvider(), // development only
+      providerApple: const AppleDebugProvider(),
+    );
+  }
   runApp(
     MultiProvider(
       providers: [
@@ -35,6 +89,8 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (_) => BookingLifecycleProvider(BookingLifecycleRepository()),
         ),
+        ChangeNotifierProvider(create: (_) => BookingProvider()),
+        ChangeNotifierProvider(create: (_) => AiProvider()),
       ],
       child: const HubSpaceApp(),
     ),
@@ -43,7 +99,6 @@ Future<void> main() async {
 
 class HubSpaceApp extends StatelessWidget {
   const HubSpaceApp({super.key, this.initialSpaces});
-
   // Optional test data keeps widget tests independent from Firebase.
   final List<Space>? initialSpaces;
 
@@ -113,7 +168,6 @@ class Space {
   final String status;
   final int capacity;
   final String type;
-
   const Space({
     required this.id,
     required this.name,
@@ -121,10 +175,8 @@ class Space {
     required this.capacity,
     required this.type,
   });
-
   factory Space.fromFirestore(DocumentSnapshot<Map<String, dynamic>> document) {
     final data = document.data()!;
-
     return Space(
       id: document.id,
       name: data['name'] as String? ?? document.id,
@@ -137,7 +189,6 @@ class Space {
 
 class SpaceAvailabilityScreen extends StatefulWidget {
   const SpaceAvailabilityScreen({super.key, this.initialSpaces});
-
   final List<Space>? initialSpaces;
 
   @override
@@ -150,23 +201,18 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
   String selectedCapacity = 'Any';
   int selectedIndex = 1;
   bool isLoading = true;
-
   List<Space> spaces = [];
-
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? spacesSubscription;
-
   String? firestoreError;
 
   @override
   void initState() {
     super.initState();
-
     if (widget.initialSpaces != null) {
       spaces = List<Space>.of(widget.initialSpaces!);
       isLoading = false;
       return;
     }
-
     spacesSubscription = FirebaseFirestore.instance
         .collection('spaces')
         .snapshots()
@@ -175,11 +221,8 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
             final loadedSpaces = snapshot.docs
                 .map((document) => Space.fromFirestore(document))
                 .toList();
-
             loadedSpaces.sort((a, b) => a.id.compareTo(b.id));
-
             if (!mounted) return;
-
             setState(() {
               spaces = loadedSpaces;
               firestoreError = null;
@@ -188,9 +231,7 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
           },
           onError: (error) {
             debugPrint('Firestore error: $error');
-
             if (!mounted) return;
-
             setState(() {
               firestoreError = error.toString();
               isLoading = false;
@@ -242,11 +283,9 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
     return spaces.where((space) {
       final statusMatch =
           selectedStatus == 'All' || space.status == selectedStatus;
-
       final capacityMatch =
           selectedCapacity == 'Any' ||
           space.capacity >= int.parse(selectedCapacity);
-
       return statusMatch && capacityMatch;
     }).toList();
   }
@@ -262,9 +301,74 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
     });
   }
 
+  Future<void> showBookingMenu() async {
+    final selectedPage = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Booking Management',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ListTile(
+                  leading: const Icon(
+                    Icons.add_circle_outline,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text('Book a Table'),
+                  subtitle: const Text('Make a new table reservation'),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap: () {
+                    Navigator.pop(sheetContext, 1);
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(
+                    Icons.calendar_month,
+                    color: AppColors.primary,
+                  ),
+                  title: const Text('My Bookings'),
+                  subtitle: const Text('View and manage your reservations'),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap: () {
+                    Navigator.pop(sheetContext, 2);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (selectedPage == 1) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const BookSpaceScreen()),
+      );
+    } else if (selectedPage == 2) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const MyBookingsScreen()),
+      );
+    }
+  }
+
   void showSpaceDetails(Space space) {
     final color = statusColor(space.status);
-
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -351,11 +455,9 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
   Widget buildTable(Space space, double scale) {
     final color = statusColor(space.status);
     final selected = matchesFilter(space);
-
     if (!selected) {
       return SizedBox(width: 102 * scale, height: 116 * scale);
     }
-
     return Semantics(
       button: true,
       label: '${space.id}, ${space.status}, ${space.capacity} seats',
@@ -432,11 +534,9 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
 
   Widget buildFloorPlanSpace(String id, double scale) {
     final matchingSpaces = spaces.where((item) => item.id == id);
-
     if (matchingSpaces.isEmpty) {
       return SizedBox(width: 102 * scale, height: 116 * scale);
     }
-
     return buildTable(matchingSpaces.first, scale);
   }
 
@@ -447,7 +547,6 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
       ['T07', 'T08'],
       ['T09'],
     ];
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
       decoration: BoxDecoration(
@@ -475,7 +574,6 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
               final scale = (constraints.maxWidth / (102 * 4))
                   .clamp(0.0, 1.0)
                   .toDouble();
-
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -543,14 +641,12 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
 
   Widget buildLegend() {
     const statuses = ['Available', 'Occupied', 'Reserved', 'Maintenance'];
-
     return Wrap(
       spacing: 14,
       runSpacing: 10,
       alignment: WrapAlignment.center,
       children: statuses.map((status) {
         final color = statusColor(status);
-
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -710,10 +806,11 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
           'FCSIT HubSpace',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Icon(Icons.notifications_none),
+        actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () => Navigator.pushNamed(context, '/notifications'),
           ),
         ],
       ),
@@ -791,12 +888,11 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
           } else if (index == 1) {
             setState(() => selectedIndex = 1);
           } else if (index == 2) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Booking will be available soon.')),
-            );
+            showBookingMenu();
           } else if (index == 3) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Ask AI will be available soon.')),
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AskAiScreen()),
             );
           }
         },

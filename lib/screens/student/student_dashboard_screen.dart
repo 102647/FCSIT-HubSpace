@@ -1,4 +1,8 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'ask_ai_screen.dart';
+import 'my_bookings_screen.dart';
+import 'book_space_screen.dart';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,10 +13,57 @@ import '../../widgets/secretariat_roster_card.dart';
 class StudentDashboardScreen extends StatelessWidget {
   const StudentDashboardScreen({super.key});
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$feature will be available soon.')));
+  Future<void> _showBookingMenu(BuildContext context) async {
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Booking',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  leading: const Icon(Icons.add_circle_outline),
+                  title: const Text('Book a Table'),
+                  subtitle: const Text('Make a new table reservation'),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap: () => Navigator.pop(sheetContext, 1),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.calendar_month),
+                  title: const Text('My Bookings'),
+                  subtitle: const Text('View and manage your reservations'),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap: () => Navigator.pop(sheetContext, 2),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!context.mounted) return;
+
+    if (selected == 1) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const BookSpaceScreen()),
+      );
+    } else if (selected == 2) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+      );
+    }
   }
 
   @override
@@ -54,11 +105,23 @@ class StudentDashboardScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const _AnnouncementsCard(),
               const SizedBox(height: 24),
+              _ServiceCard(
+                icon: Icons.login_outlined,
+                title: 'Check-in / Check-out',
+                subtitle: 'Manage your space attendance',
+                onTap: () => Navigator.pushNamed(context, '/check-in'),
+              ),
+              const SizedBox(height: 24),
               _sectionTitle('Student Hub'),
               const SizedBox(height: 12),
               const _TableAvailabilityCard(),
               const SizedBox(height: 16),
-              _AskAiCard(onTap: () => _showComingSoon(context, 'Ask AI')),
+              _AskAiCard(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AskAiScreen()),
+                ),
+              ),
               const SizedBox(height: 24),
               _sectionTitle('Hub Services'),
               const SizedBox(height: 12),
@@ -88,9 +151,12 @@ class StudentDashboardScreen extends StatelessWidget {
           if (index == 1) {
             Navigator.pushReplacementNamed(context, '/availability');
           } else if (index == 2) {
-            _showComingSoon(context, 'Booking');
+            _showBookingMenu(context);
           } else if (index == 3) {
-            _showComingSoon(context, 'Ask AI');
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AskAiScreen()),
+            );
           }
         },
         destinations: const [
@@ -276,8 +342,10 @@ class _TableAvailabilityCard extends StatelessWidget {
 
           final spaces = snapshot.data?.docs ?? [];
           final total = spaces.length;
+
           final available = spaces.where((space) {
-            return space.data()['status'] == 'Available';
+            return (space.data()['status'] as String? ?? 'Available') ==
+                'Available';
           }).length;
 
           return Row(

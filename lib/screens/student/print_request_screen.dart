@@ -1,4 +1,5 @@
-﻿import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
+
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -34,9 +35,8 @@ class _PrintRequestScreenState extends State<PrintRequestScreen> {
     } catch (e, st) {
       debugPrint('PDF parse error: $e\n$st');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF page count error: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('PDF page count error: $e')));
       }
       return 1;
     }
@@ -79,14 +79,18 @@ class _PrintRequestScreenState extends State<PrintRequestScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please log in to submit a print request.')),
+        const SnackBar(
+          content: Text('Please log in to submit a print request.'),
+        ),
       );
       return;
     }
 
     if (_fileName == null || _fileBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a PDF or DOCX file first.')),
+        const SnackBar(
+          content: Text('Please select a PDF or DOCX file first.'),
+        ),
       );
       return;
     }
@@ -111,9 +115,9 @@ class _PrintRequestScreenState extends State<PrintRequestScreen> {
         _copies = 1;
         _colorMode = 'bw';
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Print request submitted!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Print request submitted!')));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -354,15 +358,3 @@ class _PrintRequestScreenState extends State<PrintRequestScreen> {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-

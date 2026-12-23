@@ -1,3 +1,5 @@
+import '../services/booking_rules.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/entrance_record.dart';
@@ -55,13 +57,13 @@ class FirestoreEntranceRepository implements BaseEntranceRepository {
         .toList();
 
     for (final booking in candidates) {
-      if (booking.status == 'approved') return booking;
+      if (booking.status == 'confirmed') return booking;
     }
     return candidates.first;
   }
 
   /// Writes an immutable audit log to `entryChecks` and marks approved bookings
-  /// as `checked_in` inside a batched Firestore write.
+  /// as `checkedIn` inside a Firestore transaction.
   @override
   Future<EntranceRecord> recordVerification({
     required String matricNumber,
@@ -74,7 +76,6 @@ class FirestoreEntranceRepository implements BaseEntranceRepository {
     required String verifiedByUid,
     required String verifiedByName,
   }) async {
-    final batch = _firestore.batch();
     final logDoc = _firestore.collection('entryChecks').doc();
 
     final record = EntranceRecord(
@@ -93,20 +94,46 @@ class FirestoreEntranceRepository implements BaseEntranceRepository {
       checkedAt: DateTime.now(),
     );
 
-    batch.set(logDoc, record.toMap());
+    await _firestore.runTransaction<void>((transaction) async {
+      if (status == EntranceVerificationStatus.granted) {
+        if (bookingId == null || bookingId.isEmpty) {
+          throw StateError('A confirmed booking is required for entrance.');
+        }
 
-    if (status == EntranceVerificationStatus.granted &&
-        bookingId != null &&
-        bookingId.isNotEmpty) {
-      final bookingDoc = _firestore.collection('bookings').doc(bookingId);
-      batch.update(bookingDoc, {
-        'status': 'checked_in',
-        'checkedInAt': FieldValue.serverTimestamp(),
-        'verifiedByUid': verifiedByUid,
+        final bookingDoc = _firestore.collection('bookings').doc(bookingId);
+        final snapshot = await transaction.get(bookingDoc);
+        final data = snapshot.data();
+
+        if (!snapshot.exists || data == null) {
+          throw StateError('Booking no longer exists.');
+        }
+
+        if (data['status'] != 'confirmed') {
+          throw StateError('Only confirmed bookings may enter.');
+        }
+
+        final startTime = (data['startTime'] as Timestamp).toDate();
+        final endTime = (data['endTime'] as Timestamp).toDate();
+        final now = DateTime.now();
+
+        if (!BookingRules.canCheckIn(startTime, now) ||
+            !now.isBefore(endTime)) {
+          throw StateError('Booking is outside the valid entrance time.');
+        }
+
+        transaction.update(bookingDoc, {
+          'status': 'checkedIn',
+          'checkedInAt': FieldValue.serverTimestamp(),
+          'verifiedByUid': verifiedByUid,
+          'entryCheckId': logDoc.id,
+        });
+      }
+
+      transaction.set(logDoc, {
+        ...record.toMap(),
+        'checkedAt': FieldValue.serverTimestamp(),
       });
-    }
-
-    await batch.commit();
+    });
     return record;
   }
 

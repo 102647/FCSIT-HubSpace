@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 Future<void> showSecretariatRosterSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -162,10 +162,7 @@ class _SecretariatRosterCardState extends State<SecretariatRosterCard> {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            accent.withValues(alpha: 0.14),
-            theme.colorScheme.surface,
-          ],
+          colors: [accent.withValues(alpha: 0.14), theme.colorScheme.surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

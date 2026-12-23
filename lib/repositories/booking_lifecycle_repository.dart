@@ -130,37 +130,94 @@ class BookingLifecycleRepository {
       'status',
       isEqualTo: BookingStatus.confirmed.value,
     );
+
     if (userId != null) {
       query = query.where('userId', isEqualTo: userId);
     }
-    final snap = await query.get();
-    final now = DateTime.now();
 
-    final batch = _db.batch();
+    final snapshot = await query.get(const GetOptions(source: Source.server));
+
     var count = 0;
-    for (final doc in snap.docs) {
-      final data = doc.data();
-      final start = (data['startTime'] as Timestamp?)?.toDate();
-      if (start == null || !BookingRules.isUnclaimed(start, now)) continue;
 
-      batch.update(doc.reference, {
-        'status': BookingStatus.released.value,
-        'releasedAt': FieldValue.serverTimestamp(),
+    for (final booking in snapshot.docs) {
+      final initialStart = (booking.data()['startTime'] as Timestamp?)
+          ?.toDate();
+
+      if (initialStart == null ||
+          !BookingRules.isUnclaimed(initialStart, DateTime.now())) {
+        continue;
+      }
+
+      final notification = _notifications.doc();
+
+      final released = await _db.runTransaction<bool>((tx) async {
+        final current = await tx.get(booking.reference);
+        final data = current.data();
+
+        if (data == null || data['status'] != BookingStatus.confirmed.value) {
+          return false;
+        }
+
+        final start = (data['startTime'] as Timestamp?)?.toDate();
+
+        if (start == null || !BookingRules.isUnclaimed(start, DateTime.now())) {
+          return false;
+        }
+
+        final first = data['firstSlot'];
+        final slotCount = data['slotCount'];
+        final spaceId = data['spaceId'];
+
+        if (first is! int ||
+            slotCount is! int ||
+            slotCount < 1 ||
+            slotCount > 4 ||
+            spaceId is! String) {
+          return false;
+        }
+
+        final slots = _db.collection('spaces').doc(spaceId).collection('slots');
+
+        final slotRefs = <DocumentReference<Map<String, dynamic>>>[];
+
+        for (var i = 0; i < slotCount; i++) {
+          final ref = slots.doc((first + i).toString());
+          final slot = await tx.get(ref);
+
+          if (!slot.exists || slot.data()?['bookingId'] != booking.id) {
+            return false;
+          }
+
+          slotRefs.add(ref);
+        }
+
+        tx.update(booking.reference, {
+          'status': BookingStatus.released.value,
+          'releasedAt': FieldValue.serverTimestamp(),
+        });
+
+        for (final ref in slotRefs) {
+          tx.delete(ref);
+        }
+
+        tx.set(notification, {
+          'userId': data['userId'],
+          'bookingId': booking.id,
+          'type': 'released',
+          'title': 'Booking released',
+          'body':
+              'Your booking was released because you did not check in '
+              'within ${BookingRules.graceMinutes} minutes of the start time.',
+          'read': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        return true;
       });
-      batch.set(_notifications.doc(), {
-        'userId': data['userId'],
-        'bookingId': doc.id,
-        'type': 'released',
-        'title': 'Booking released',
-        'body':
-            'Your booking was released because you did not check in '
-            'within ${BookingRules.graceMinutes} minutes of the start time.',
-        'read': false,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      count++;
+
+      if (released) count++;
     }
-    if (count > 0) await batch.commit();
+
     return count;
   }
 }

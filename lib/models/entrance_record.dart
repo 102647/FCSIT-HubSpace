@@ -84,7 +84,7 @@ class VerifiableBooking {
   final String studentName;
   final String spaceId;
   final String spaceName;
-  final String status; // e.g. 'approved', 'checked_in', 'pending', 'cancelled'
+  final String status; // e.g. 'confirmed', 'checkedIn', 'pending', 'cancelled'
   final DateTime startTime;
   final DateTime endTime;
 

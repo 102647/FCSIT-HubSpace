@@ -1,1 +1,52 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"fcsit-hubspace","appId":"1:815634596088:android:f4d680613b9cacd21ffb0d","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"fcsit-hubspace","appId":"1:815634596088:ios:46bb0b3d4e29cad11ffb0d","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"fcsit-hubspace","configurations":{"android":"1:815634596088:android:f4d680613b9cacd21ffb0d","ios":"1:815634596088:ios:46bb0b3d4e29cad11ffb0d","web":"1:815634596088:web:ff5b2e9b86da13ee1ffb0d"}}}}}}
+{
+  "functions": {
+    "source": "functions"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "fcsit-hubspace",
+          "appId": "1:815634596088:android:f4d680613b9cacd21ffb0d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "fcsit-hubspace",
+          "appId": "1:815634596088:ios:46bb0b3d4e29cad11ffb0d",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "fcsit-hubspace",
+          "configurations": {
+            "android": "1:815634596088:android:f4d680613b9cacd21ffb0d",
+            "ios": "1:815634596088:ios:46bb0b3d4e29cad11ffb0d",
+            "macos": "1:815634596088:ios:46bb0b3d4e29cad11ffb0d",
+            "web": "1:815634596088:web:ff5b2e9b86da13ee1ffb0d",
+            "windows": "1:815634596088:web:9ad95be469c1fcc81ffb0d"
+          }
+        }
+      }
+    }
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": true
+    },
+    "singleProjectMode": true
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

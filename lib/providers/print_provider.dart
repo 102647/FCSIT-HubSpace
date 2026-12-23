@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/print_request.dart';
 import '../repositories/print_repository.dart';
@@ -7,7 +7,7 @@ class PrintProvider extends ChangeNotifier {
   final PrintRepository _repository;
 
   PrintProvider({PrintRepository? repository})
-      : _repository = repository ?? PrintRepository();
+    : _repository = repository ?? PrintRepository();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -15,7 +15,8 @@ class PrintProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Stream<List<PrintRequest>> watchAllRequests() => _repository.watchAllRequests();
+  Stream<List<PrintRequest>> watchAllRequests() =>
+      _repository.watchAllRequests();
 
   Stream<List<PrintRequest>> watchUserRequests(String userId) =>
       _repository.watchUserRequests(userId);
