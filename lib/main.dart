@@ -16,6 +16,7 @@ import 'screens/auth/register_screen.dart';
 import 'screens/student/check_in_screen.dart';
 import 'screens/student/notifications_screen.dart';
 import 'screens/student/student_dashboard_screen.dart';
+import 'screens/student/settings_screen.dart';
 import 'providers/hub_management_provider.dart';
 import 'screens/secretariat/secretariat_dashboard_screen.dart';
 
@@ -82,6 +83,7 @@ class HubSpaceApp extends StatelessWidget {
             : SpaceAvailabilityScreen(initialSpaces: initialSpaces),
         '/availability': (_) =>
             SpaceAvailabilityScreen(initialSpaces: initialSpaces),
+        '/settings': (_) => const SettingsScreen(),
         '/secretariat': (context) {
           final user = context.read<AuthProvider>().user;
           return ChangeNotifierProvider(
