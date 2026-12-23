@@ -1,4 +1,4 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 // import 'package:firebase_storage/firebase_storage.dart';
@@ -50,9 +50,32 @@ class PrintRepository {
   }
 
   Future<void> updateStatus(String docId, String newStatus) async {
-    await _firestore
-        .collection(_collection)
-        .doc(docId)
-        .update({'status': newStatus});
+    final ref = _firestore.collection(_collection).doc(docId);
+    final notification = _firestore.collection('notifications').doc();
+
+    await _firestore.runTransaction<void>((tx) async {
+      final snapshot = await tx.get(ref);
+      final data = snapshot.data();
+
+      if (data == null) {
+        throw Exception('Print request not found.');
+      }
+
+      if (data['status'] == newStatus) return;
+
+      tx.update(ref, {'status': newStatus});
+
+      tx.set(notification, {
+        'userId': data['userId'],
+        'printRequestId': docId,
+        'type': 'print_status',
+        'title': 'Printing status updated',
+        'body':
+            "Your printing request for "
+            "${data['fileName']} is now $newStatus.",
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    });
   }
 }

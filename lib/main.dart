@@ -806,10 +806,11 @@ class _SpaceAvailabilityScreenState extends State<SpaceAvailabilityScreen> {
           'FCSIT HubSpace',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Icon(Icons.notifications_none),
+        actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () => Navigator.pushNamed(context, '/notifications'),
           ),
         ],
       ),

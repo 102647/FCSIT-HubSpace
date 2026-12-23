@@ -318,6 +318,21 @@ class BookingRepository {
       if (action == 'reject') {
         _deleteSlots(tx, data);
       }
+
+      final approved = action == 'approve';
+      final notification = _firestore.collection('notifications').doc();
+
+      tx.set(notification, {
+        'userId': data['userId'],
+        'bookingId': bookingId,
+        'type': approved ? 'approved' : 'rejected',
+        'title': approved ? 'Booking approved' : 'Booking rejected',
+        'body': approved
+            ? 'Your table booking has been approved by the Secretariat.'
+            : 'Your table booking has been rejected by the Secretariat.',
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
     });
 
     return action == 'approve'

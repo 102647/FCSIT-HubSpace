@@ -1,3 +1,4 @@
+import '../../providers/auth_provider.dart';
 import 'booking_approvals_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -148,6 +149,46 @@ class _SecretariatDashboardScreenState
             tooltip: 'Refresh Dashboard',
             onPressed: provider.isLoading ? null : provider.loadDashboard,
             icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            key: const Key('secretariat_logout_button'),
+            tooltip: 'Log Out',
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Log Out'),
+                  content: const Text('Are you sure you want to log out?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('Log Out'),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirmed != true || !context.mounted) return;
+
+              try {
+                await context.read<AuthProvider>().logout();
+                if (!context.mounted) return;
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil('/', (route) => false);
+              } catch (error) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Unable to log out. Please try again.'),
+                  ),
+                );
+              }
+            },
           ),
         ],
       ),

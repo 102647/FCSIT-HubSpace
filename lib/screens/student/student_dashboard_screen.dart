@@ -66,12 +66,6 @@ class StudentDashboardScreen extends StatelessWidget {
     }
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$feature will be available soon.')));
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
@@ -122,7 +116,12 @@ class StudentDashboardScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const _TableAvailabilityCard(),
               const SizedBox(height: 16),
-              _AskAiCard(onTap: () => _showComingSoon(context, 'Ask AI')),
+              _AskAiCard(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AskAiScreen()),
+                ),
+              ),
               const SizedBox(height: 24),
               _sectionTitle('Hub Services'),
               const SizedBox(height: 12),
