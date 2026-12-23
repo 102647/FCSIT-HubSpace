@@ -53,6 +53,13 @@ class StudentDashboardScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const _AnnouncementsCard(),
               const SizedBox(height: 24),
+              _ServiceCard(
+                icon: Icons.login_outlined,
+                title: 'Check-in / Check-out',
+                subtitle: 'Manage your space attendance',
+                onTap: () => Navigator.pushNamed(context, '/check-in'),
+              ),
+              const SizedBox(height: 24),
               _sectionTitle('Student Hub'),
               const SizedBox(height: 12),
               const _TableAvailabilityCard(),
@@ -275,8 +282,10 @@ class _TableAvailabilityCard extends StatelessWidget {
 
           final spaces = snapshot.data?.docs ?? [];
           final total = spaces.length;
+
           final available = spaces.where((space) {
-            return space.data()['status'] == 'Available';
+            return (space.data()['status'] as String? ?? 'Available') ==
+                'Available';
           }).length;
 
           return Row(
