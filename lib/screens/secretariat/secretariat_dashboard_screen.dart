@@ -1,3 +1,5 @@
+import 'booking_approvals_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -328,11 +330,10 @@ class _SecretariatDashboardScreenState
                       onPressed:
                           widget.onOpenBookingApprovals ??
                           () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Booking Approvals module pending route hookup.',
-                                ),
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const BookingApprovalsScreen(),
                               ),
                             );
                           },

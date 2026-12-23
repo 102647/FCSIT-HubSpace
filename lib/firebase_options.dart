@@ -25,15 +25,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -52,6 +46,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '815634596088',
     projectId: 'fcsit-hubspace',
     authDomain: 'fcsit-hubspace.firebaseapp.com',
+    databaseURL: 'https://fcsit-hubspace-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'fcsit-hubspace.firebasestorage.app',
   );
 
@@ -60,15 +55,35 @@ class DefaultFirebaseOptions {
     appId: '1:815634596088:android:f4d680613b9cacd21ffb0d',
     messagingSenderId: '815634596088',
     projectId: 'fcsit-hubspace',
+    databaseURL: 'https://fcsit-hubspace-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'fcsit-hubspace.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyApQkG9UbOTiwqFRQx9FGVX5ngkc_D-3ws',
     appId: '1:815634596088:ios:46bb0b3d4e29cad11ffb0d',
     messagingSenderId: '815634596088',
     projectId: 'fcsit-hubspace',
+    databaseURL: 'https://fcsit-hubspace-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'fcsit-hubspace.firebasestorage.app',
     iosBundleId: 'com.example.fcsitHubspace',
+  );
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyApQkG9UbOTiwqFRQx9FGVX5ngkc_D-3ws',
+    appId: '1:815634596088:ios:46bb0b3d4e29cad11ffb0d',
+    messagingSenderId: '815634596088',
+    projectId: 'fcsit-hubspace',
+    databaseURL: 'https://fcsit-hubspace-default-rtdb.asia-southeast1.firebasedatabase.app',
+    storageBucket: 'fcsit-hubspace.firebasestorage.app',
+    iosBundleId: 'com.example.fcsitHubspace',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyDkGtywxffXnkMQS60h1m4BTCsHdMfO9Mk',
+    appId: '1:815634596088:web:9ad95be469c1fcc81ffb0d',
+    messagingSenderId: '815634596088',
+    projectId: 'fcsit-hubspace',
+    authDomain: 'fcsit-hubspace.firebaseapp.com',
+    databaseURL: 'https://fcsit-hubspace-default-rtdb.asia-southeast1.firebasedatabase.app',
+    storageBucket: 'fcsit-hubspace.firebasestorage.app',
   );
 }

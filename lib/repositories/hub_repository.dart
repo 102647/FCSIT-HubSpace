@@ -106,7 +106,7 @@ class FirestoreHubRepository implements BaseHubRepository {
 
     final checkedInSnap = await _firestore
         .collection('bookings')
-        .where('status', isEqualTo: 'checked_in')
+        .where('status', isEqualTo: 'checkedIn')
         .get();
 
     final pendingBookingsSnap = await _firestore

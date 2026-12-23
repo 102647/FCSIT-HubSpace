@@ -67,7 +67,7 @@ void main() {
       provider = EntranceProvider(repository: fakeRepo);
     });
 
-    test('validates approved booking within check-in window as eligible', () {
+    test('validates confirmed booking within check-in window as eligible', () {
       final now = DateTime(2026, 12, 16, 10, 0);
       final booking = VerifiableBooking(
         bookingId: 'BK-001',
@@ -75,7 +75,7 @@ void main() {
         studentName: 'Dhika Danisha',
         spaceId: 'SP-01',
         spaceName: 'Discussion Pod A',
-        status: 'approved',
+        status: 'confirmed',
         startTime: DateTime(2026, 12, 16, 10, 10),
         endTime: DateTime(2026, 12, 16, 12, 0),
       );
@@ -109,7 +109,7 @@ void main() {
           studentName: 'Dhika Danisha',
           spaceId: 'SP-01',
           spaceName: 'Discussion Pod A',
-          status: 'approved',
+          status: 'confirmed',
           startTime: DateTime.now().subtract(const Duration(minutes: 5)),
           endTime: DateTime.now().add(const Duration(hours: 1)),
         );
@@ -124,7 +124,7 @@ void main() {
         );
 
         expect(ok, isTrue);
-        expect(provider.matchedBooking?.status, 'checked_in');
+        expect(provider.matchedBooking?.status, 'checkedIn');
         expect(fakeRepo.logs.length, 1);
         expect(fakeRepo.logs.first.status, EntranceVerificationStatus.granted);
       },

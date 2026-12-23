@@ -18,7 +18,7 @@ void main() {
       studentName: 'Dhika Danisha',
       spaceId: 'SP-01',
       spaceName: 'Maker Corner',
-      status: 'approved',
+      status: 'confirmed',
       startTime: DateTime.now().subtract(const Duration(minutes: 5)),
       endTime: DateTime.now().add(const Duration(hours: 1)),
     );

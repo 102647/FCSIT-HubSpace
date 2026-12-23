@@ -68,6 +68,10 @@ class CheckInActions extends StatelessWidget {
         return const Chip(label: Text('Waiting for approval'));
       case BookingStatus.cancelled:
         return const Chip(label: Text('Cancelled'));
+      case BookingStatus.rejected:
+        return const Chip(label: Text('Rejected'));
+      case BookingStatus.completed:
+        return const Chip(label: Text('Completed'));
     }
   }
 }

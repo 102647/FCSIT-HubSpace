@@ -1,17 +1,19 @@
-/// Lifecycle of a booking (SDS 3.3.4). Stored in Firestore as the enum name.
+/// Booking lifecycle statuses stored in Firestore.
 enum BookingStatus {
   pending,
   confirmed,
   checkedIn,
   checkedOut,
   released,
-  cancelled;
+  cancelled,
+  rejected,
+  completed;
 
   String get value => name;
 
   static BookingStatus fromString(String? value) {
     return BookingStatus.values.firstWhere(
-      (s) => s.name == value,
+      (status) => status.name == value,
       orElse: () => BookingStatus.pending,
     );
   }

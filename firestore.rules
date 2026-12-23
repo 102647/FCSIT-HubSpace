@@ -1,0 +1,372 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roleIs(role) {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isSecretariat() {
+      return roleIs('secretariat');
+    }
+
+    function slotPath(b, offset) {
+      return /databases/$(database)/documents/spaces/$(b.spaceId)/slots/$(string(b.firstSlot + offset));
+    }
+
+    function validSlot(b, bookingId, offset) {
+      let path = slotPath(b, offset);
+      return !exists(path)
+        && getAfter(path).data.bookingId == bookingId
+        && getAfter(path).data.slotNumber == b.firstSlot + offset;
+    }
+
+    function allSlotsCreated(b, bookingId) {
+      return validSlot(b, bookingId, 0)
+        && (b.slotCount < 2 || validSlot(b, bookingId, 1))
+        && (b.slotCount < 3 || validSlot(b, bookingId, 2))
+        && (b.slotCount < 4 || validSlot(b, bookingId, 3));
+    }
+
+    function allSlotsRemoved(b) {
+      return !existsAfter(slotPath(b, 0))
+        && (b.slotCount < 2 || !existsAfter(slotPath(b, 1)))
+        && (b.slotCount < 3 || !existsAfter(slotPath(b, 2)))
+        && (b.slotCount < 4 || !existsAfter(slotPath(b, 3)));
+    }
+
+    function validTable(b) {
+      let space = get(/databases/$(database)/documents/spaces/$(b.spaceId)).data;
+      return space.type == 'Table'
+        && space.status != 'Maintenance';
+    }
+
+    function validMetadata(b) {
+      let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let space = get(/databases/$(database)/documents/spaces/$(b.spaceId)).data;
+
+      return b.studentName is string
+        && b.matricNumber is string
+        && b.spaceName is string
+        && b.studentName == profile.name
+        && b.matricNumber == profile.matricNo
+        && b.spaceName == space.get('name', b.spaceId);
+    }
+
+    function malaysiaDay(time) {
+      return int((time.toMillis() + 28800000) / 86400000);
+    }
+
+    function validTime(b) {
+      return b.startTime is timestamp
+        && b.endTime is timestamp
+        && b.firstSlot is int
+        && b.slotCount is int
+        && b.slotCount >= 1
+        && b.slotCount <= 4
+        && b.startTime > request.time
+        && b.startTime.nanos() == 0
+        && malaysiaDay(b.startTime) == malaysiaDay(b.endTime)
+        && malaysiaDay(b.startTime) <= malaysiaDay(request.time) + 30
+        && b.startTime.toMillis() == b.firstSlot * 1800000
+        && b.endTime == b.startTime + duration.value(b.slotCount * 30, 'm');
+    }
+
+    function validRelease(old, next) {
+      return signedIn() && (
+        (
+          old.status == 'pending'
+          && next.status == 'rejected'
+          && isSecretariat()
+        )
+        || (
+          old.userId == request.auth.uid
+          && old.status in ['pending', 'confirmed']
+          && next.status == 'cancelled'
+          && request.time < old.startTime
+        )
+        || (
+          old.status == 'confirmed'
+          && next.status == 'released'
+          && request.time > old.startTime + duration.value(15, 'm')
+          && (old.userId == request.auth.uid || isSecretariat())
+        )
+      );
+    }
+
+    function validCheckIn(old, next) {
+      return signedIn()
+        && (old.userId == request.auth.uid || isSecretariat())
+        && old.status == 'confirmed'
+        && next.status == 'checkedIn'
+        && request.time >= old.startTime - duration.value(15, 'm')
+        && request.time <= old.startTime + duration.value(15, 'm')
+        && request.time < old.endTime;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'student';
+      allow update, delete: if false;
+    }
+
+    match /spaces/{spaceId} {
+      allow read: if true;
+      allow write: if false;
+
+      match /slots/{slotId} {
+        function linkedBooking() {
+          let s = request.resource.data;
+          let path = /databases/$(database)/documents/bookings/$(s.bookingId);
+          let b = getAfter(path).data;
+
+          return !exists(path)
+            && b.userId == request.auth.uid
+            && b.spaceId == spaceId
+            && b.status == 'pending'
+            && s.slotNumber >= b.firstSlot
+            && s.slotNumber < b.firstSlot + b.slotCount;
+        }
+
+        function linkedRelease() {
+          let path = /databases/$(database)/documents/bookings/$(resource.data.bookingId);
+          let old = get(path).data;
+          let next = getAfter(path).data;
+
+          return old.spaceId == spaceId
+            && resource.data.slotNumber is int
+            && slotId == string(resource.data.slotNumber)
+            && resource.data.slotNumber >= old.firstSlot
+            && resource.data.slotNumber < old.firstSlot + old.slotCount
+            && validRelease(old, next);
+        }
+
+        allow get: if signedIn();
+        allow list: if false;
+
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly([
+            'bookingId', 'slotNumber'
+          ])
+          && request.resource.data.slotNumber is int
+          && slotId == string(request.resource.data.slotNumber)
+          && linkedBooking();
+
+        allow update: if false;
+        allow delete: if linkedRelease();
+      }
+    }
+
+    match /bookingCalendars/{calendarId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if signedIn()
+        && (
+          request.resource.data.userId == request.auth.uid
+          || isSecretariat()
+        );
+
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['read']);
+
+      allow delete: if false;
+    }
+
+    match /hubInfo/{documentId} {
+      allow read: if signedIn();
+      allow create, update: if isSecretariat();
+      allow delete: if false;
+    }
+
+    match /printRequests/{id} {
+      allow read: if signedIn()
+        && (
+          resource.data.userId == request.auth.uid
+          || isSecretariat()
+        );
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+
+      allow update: if isSecretariat()
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['status']);
+
+      allow delete: if false;
+    }
+
+    match /shiftNotes/{id} {
+      allow read: if signedIn();
+
+      allow create: if isSecretariat()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0;
+
+      allow update, delete: if false;
+    }
+
+    match /entryChecks/{entryId} {
+      function validGrantedEntry(e) {
+        let path = /databases/$(database)/documents/bookings/$(e.bookingId);
+        let old = get(path).data;
+        let next = getAfter(path).data;
+
+        return old.status == 'confirmed'
+          && next.status == 'checkedIn'
+          && next.checkedInAt == request.time
+          && next.verifiedByUid == request.auth.uid
+          && next.entryCheckId == entryId
+          && e.matricNumber == old.matricNumber
+          && e.studentName == old.studentName
+          && e.spaceId == old.spaceId
+          && e.spaceName == old.spaceName;
+      }
+
+      allow read: if isSecretariat();
+
+      allow create: if isSecretariat()
+        && request.resource.data.keys().hasOnly([
+          'matricNumber', 'studentName', 'bookingId',
+          'spaceId', 'spaceName', 'status', 'reason',
+          'verifiedByUid', 'verifiedByName', 'checkedAt'
+        ])
+        && request.resource.data.verifiedByUid == request.auth.uid
+        && request.resource.data.verifiedByName ==
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+        && request.resource.data.checkedAt == request.time
+        && request.resource.data.matricNumber is string
+        && request.resource.data.studentName is string
+        && request.resource.data.reason is string
+        && (
+          request.resource.data.status == 'denied'
+          || (
+            request.resource.data.status == 'granted'
+            && request.resource.data.bookingId is string
+            && validGrantedEntry(request.resource.data)
+          )
+        );
+
+      allow update, delete: if false;
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || isSecretariat());
+
+      allow create: if roleIs('student')
+        && request.resource.data.keys().hasOnly([
+          'userId', 'spaceId', 'firstSlot', 'slotCount',
+          'startTime', 'endTime', 'status', 'createdAt',
+          'studentName', 'matricNumber', 'spaceName'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && validTime(request.resource.data)
+        && validTable(request.resource.data)
+        && validMetadata(request.resource.data)
+        && allSlotsCreated(request.resource.data, bookingId);
+
+      function validEntranceLink() {
+        let next = request.resource.data;
+        let path = /databases/$(database)/documents/entryChecks/$(next.entryCheckId);
+        let entry = getAfter(path).data;
+
+        return isSecretariat()
+          && next.verifiedByUid == request.auth.uid
+          && !exists(path)
+          && entry.bookingId == bookingId
+          && entry.status == 'granted'
+          && entry.verifiedByUid == request.auth.uid
+          && entry.checkedAt == request.time;
+      }
+
+      function changedOnly(fields) {
+        return request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(fields);
+      }
+
+      function validReviewMetadata() {
+        return changedOnly(['status', 'reviewedBy', 'reviewedAt'])
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.reviewedAt == request.time;
+      }
+
+      function validReleaseMetadata() {
+        let next = request.resource.data;
+
+        return (
+          next.status == 'rejected'
+          && validReviewMetadata()
+        ) || (
+          next.status == 'cancelled'
+          && changedOnly(['status', 'cancelledAt', 'cancelledBy'])
+          && next.cancelledBy == request.auth.uid
+          && next.cancelledAt == request.time
+        ) || (
+          next.status == 'released'
+          && changedOnly(['status', 'releasedAt'])
+          && next.releasedAt == request.time
+        );
+      }
+
+      allow update: if signedIn() && (
+        (
+          isSecretariat()
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'confirmed'
+          && request.time < resource.data.startTime
+          && validTable(resource.data)
+          && validReviewMetadata()
+        )
+        || (
+          validRelease(resource.data, request.resource.data)
+          && allSlotsRemoved(resource.data)
+          && validReleaseMetadata()
+        )
+        || (
+          validCheckIn(resource.data, request.resource.data)
+          && request.resource.data.checkedInAt == request.time
+          && (
+            (
+              resource.data.userId == request.auth.uid
+              && changedOnly(['status', 'checkedInAt'])
+            )
+            || (
+              changedOnly([
+                'status', 'checkedInAt',
+                'verifiedByUid', 'entryCheckId'
+              ])
+              && validEntranceLink()
+            )
+          )
+        )
+        || (
+          resource.data.userId == request.auth.uid
+          && resource.data.status == 'checkedIn'
+          && request.resource.data.status == 'checkedOut'
+          && changedOnly(['status', 'checkedOutAt'])
+          && request.resource.data.checkedOutAt == request.time
+        )
+      );
+
+      allow delete: if false;
+    }
+  }
+}
