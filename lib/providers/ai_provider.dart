@@ -24,10 +24,12 @@ class AiProvider extends ChangeNotifier {
       _messages.add(await _answer(text));
     } catch (e) {
       debugPrint('Ask AI error: $e');
-      _messages.add(const ChatMessage(
-        text: 'Sorry, I could not check that just now. Please try again.',
-        isUser: false,
-      ));
+      _messages.add(
+        const ChatMessage(
+          text: 'Sorry, I could not check that just now. Please try again.',
+          isUser: false,
+        ),
+      );
     }
 
     _isThinking = false;
@@ -40,7 +42,11 @@ class AiProvider extends ChangeNotifier {
     _previous = query;
 
     if (query.date == null || query.startTime == null) {
-      return _bot(query.reply.isEmpty ? 'Which date and time would you like?' : query.reply);
+      return _bot(
+        query.reply.isEmpty
+            ? 'Which date and time would you like?'
+            : query.reply,
+      );
     }
 
     final start = DateTime.tryParse('${query.date} ${query.startTime}');
@@ -56,10 +62,13 @@ class AiProvider extends ChangeNotifier {
 
     final people = query.people ?? 1;
     final matches = await _repository.findTables(start, end, people);
-    final when = '${_time(start)} - ${_time(end)} on ${start.day}/${start.month}/${start.year}';
+    final when =
+        '${_time(start)} - ${_time(end)} on ${start.day}/${start.month}/${start.year}';
 
     if (matches.isEmpty) {
-      return _bot('No single table for $people is free from $when. Try another time or a smaller group.');
+      return _bot(
+        'No single table for $people is free from $when. Try another time or a smaller group.',
+      );
     }
 
     final best = matches.take(3).toList();
@@ -72,9 +81,9 @@ class AiProvider extends ChangeNotifier {
   }
 
   ChatMessage _bot(String text) => ChatMessage(
-        text: text.isEmpty ? 'I can help you check table availability.' : text,
-        isUser: false,
-      );
+    text: text.isEmpty ? 'I can help you check table availability.' : text,
+    isUser: false,
+  );
 
   String _time(DateTime t) {
     final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;

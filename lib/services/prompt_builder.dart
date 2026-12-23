@@ -18,7 +18,15 @@ Extract the request. Do NOT decide which tables are free; the app does that.
 
   static String build(String question, AvailabilityQuery? previous) {
     final now = DateTime.now();
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const days = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
     return 'Current local time: ${days[now.weekday - 1]} ${now.toIso8601String()}\n'
         'Previous request: ${previous == null ? 'none' : jsonEncode(previous.toJson())}\n'
         'Student question: $question';

@@ -28,11 +28,11 @@ class AvailabilityQuery {
   }
 
   Map<String, dynamic> toJson() => {
-        'date': date,
-        'startTime': startTime,
-        'durationMinutes': durationMinutes,
-        'people': people,
-      };
+    'date': date,
+    'startTime': startTime,
+    'durationMinutes': durationMinutes,
+    'people': people,
+  };
 }
 
 /// A free table that can be booked from the chat.
